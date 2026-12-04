@@ -74,11 +74,14 @@ jobs:
         run: cmake --build build --config Release --parallel
 
       # shared_network.dll is built at the root of the repository, the tests are in build/tests
+      # The runner has no GPU/display session: the window tests (which open a
+      # real Raylib window) would segfault inside InitWindow, so they are excluded
+      # here. They still run on the Linux job, under a virtual xvfb screen.
       - name: Tests
         shell: bash
         run: |
           export PATH="$GITHUB_WORKSPACE:$PATH"
-          ctest --test-dir build -C Release --output-on-failure
+          ctest --test-dir build -C Release --output-on-failure -E "input_window|render_window"
 
   engine:
     name: Engine alone (Linux)

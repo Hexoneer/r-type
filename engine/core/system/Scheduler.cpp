@@ -11,6 +11,8 @@
 #include <cxxabi.h>
 #include <cstdlib>
 #include <memory>
+#elif defined(_MSC_VER)
+#include <string_view>
 #endif
 
 namespace {
@@ -23,6 +25,15 @@ namespace {
 
         if (status == 0 && name)
             return name.get();
+#elif defined(_MSC_VER)
+        // typeid(...).name() is decorated on MSVC ("class SlowSystem"):
+        // strip the leading "class "/"struct " so profiler sections keep
+        // the same names as on GCC/Clang.
+        std::string decorated = typeid(system).name();
+        for (std::string_view prefix : {"class ", "struct "})
+            if (decorated.starts_with(prefix))
+                return decorated.substr(prefix.size());
+        return decorated;
 #endif
         return typeid(system).name();
     }
