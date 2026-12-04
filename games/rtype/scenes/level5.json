@@ -1,0 +1,35 @@
+{
+  "name": "level5",
+  "title": "LEVEL 5",
+  "systems": ["Interpolation", "NameTag", "ShipTilt"],
+  "stage": { "entity": "Stage5", "speed": 90, "walls": "scenes/walls/rtype-stage5.json", "scale": 3 },
+  "boss": { "entity": "Bloom", "amplitude": 180, "speed": 0.9, "minions": "Insect", "minion_every": 3.0 },
+  "music": "Level 2",
+  "boss_music": "Boss 1",
+  "scripts": {
+    "logic": ["stage_system", "boss_system", "cheats", "enemy_shoot_system", "game_state", "life_system", "missile_system",
+              "mob_system", "player_system", "shoot_system", "bonus_system", "wave_system", "rules_system"],
+    "physics": ["hit_system"]
+  },
+  "waves": {
+    "pause": 2.1,
+    "first_count": 6,
+    "count_step": 3,
+    "max_count": 25,
+    "first_interval": 0.99,
+    "interval_step": 0.1,
+    "min_interval": 0.27,
+    "monsters": [
+      { "name": "Insect", "from_wave": 1, "weight": 4 },
+      { "name": "Spinner", "from_wave": 1, "weight": 3 },
+      { "name": "Hopper", "from_wave": 2, "weight": 3 },
+      { "name": "Crab", "from_wave": 2, "weight": 2 },
+      { "name": "Disc", "from_wave": 3, "weight": 2 },
+      { "name": "Walker", "from_wave": 2, "weight": 1 },
+      { "name": "SnakeHead", "from_wave": 3, "weight": 1 },
+      { "name": "CeilingWalker", "from_wave": 3, "weight": 1 },
+      { "name": "Leaper", "from_wave": 2, "weight": 2 },
+      { "name": "Mech", "from_wave": 4, "weight": 1 }
+    ]
+  }
+}

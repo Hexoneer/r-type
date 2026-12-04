@@ -1,0 +1,229 @@
+{
+  "window": {
+    "title": "Doodle Jump",
+    "width": 480,
+    "height": 800
+  },
+  "assets": [
+    {
+      "type": "texture",
+      "dir": "assets/sprites",
+      "extensions": [
+        ".png",
+        ".gif"
+      ]
+    },
+    {
+      "type": "font",
+      "dir": "assets/fonts",
+      "extensions": [
+        ".ttf"
+      ]
+    },
+    {
+      "type": "music",
+      "dir": "assets/sounds",
+      "extensions": [
+        ".ogg",
+        ".mp3"
+      ]
+    },
+    {
+      "type": "sound",
+      "dir": "assets/sfx",
+      "extensions": [
+        ".wav",
+        ".mp3"
+      ]
+    }
+  ],
+  "preload": [
+    "texture",
+    "sound"
+  ],
+  "controls": {
+    "left": [
+      "LEFT",
+      "A"
+    ],
+    "right": [
+      "RIGHT",
+      "D"
+    ],
+    "start": [
+      "SPACE",
+      "ENTER"
+    ],
+    "quit": [
+      "ESCAPE"
+    ]
+  },
+  "components": {
+    "GameState": {
+      "phase": "title",
+      "score": 0.0,
+      "best": 0,
+      "best_file": "highscore.json"
+    },
+    "RulesConfig": {
+      "music": "theme"
+    },
+    "CameraConfig": {
+      "follow_ratio": 0.42,
+      "score_per_pixel": 0.1,
+      "cull_margin": 80
+    },
+    "ResolveConfig": {
+      "tolerance": 14,
+      "stomp_bounce": 0.8
+    },
+    "HudConfig": {
+      "title": "DOODLE JUMP",
+      "title_hint": "SPACE to start - LEFT / RIGHT to move",
+      "dead": "GAME OVER",
+      "dead_hint": "SPACE to retry - ESC to quit",
+      "score_label": "Score",
+      "best_label": "Best"
+    },
+    "HudText": {
+      "role": ""
+    },
+    "AmbienceConfig": {
+      "sounds": {}
+    },
+    "LevelConfig": {
+      "start_platform": "",
+      "spawn_ahead": 250,
+      "margin": 20,
+      "gap_min": 70,
+      "gap_max": 120,
+      "gap_growth": 0.04,
+      "gap_limit": 190,
+      "platforms": [],
+      "coin": {},
+      "monster": {},
+      "guard": {}
+    },
+    "World": {},
+    "Player": {},
+    "Spawn": {
+      "x": 0,
+      "y": 0
+    },
+    "Kinematics": {
+      "vx": 0.0,
+      "vy": 0.0,
+      "prev_bottom": 0.0
+    },
+    "Gravity": {
+      "value": 0.0
+    },
+    "Jumper": {
+      "jump_speed": 0.0
+    },
+    "SideControl": {
+      "speed": 0.0,
+      "accel": 0.0
+    },
+    "Wrap": {},
+    "OnFall": {
+      "sound": ""
+    },
+    "Dying": {},
+    "Platform": {
+      "bounce": 1.0,
+      "sound": ""
+    },
+    "Breakable": {},
+    "Mover": {
+      "speed": 100.0,
+      "dir": 1
+    },
+    "Patrol": {
+      "speed": 50.0,
+      "dir": 1,
+      "left": 0.0,
+      "right": 480.0
+    },
+    "Bob": {
+      "amplitude": 0.0,
+      "speed": 3.0,
+      "phase": 0.0
+    },
+    "Enemy": {
+      "stompable": true,
+      "stomp_sound": "",
+      "hit_sound": ""
+    },
+    "Item": {
+      "value": 0,
+      "sound": ""
+    },
+    "Ambient": {
+      "sound": ""
+    }
+  },
+  "scripts": {
+    "dir": "scripts",
+    "systems": [
+      {
+        "module": "rules",
+        "phase": "Logic"
+      },
+      {
+        "module": "player_control",
+        "phase": "Logic"
+      },
+      {
+        "module": "kinematics",
+        "phase": "Logic"
+      },
+      {
+        "module": "mover",
+        "phase": "Logic"
+      },
+      {
+        "module": "patrol",
+        "phase": "Logic"
+      },
+      {
+        "module": "bob",
+        "phase": "Logic"
+      },
+      {
+        "module": "fall_death",
+        "phase": "Logic"
+      },
+      {
+        "module": "camera",
+        "phase": "Logic"
+      },
+      {
+        "module": "level",
+        "phase": "Logic"
+      },
+      {
+        "module": "ambience",
+        "phase": "Logic"
+      },
+      {
+        "module": "hud",
+        "phase": "Logic"
+      },
+      {
+        "module": "resolve",
+        "phase": "Physics"
+      }
+    ]
+  },
+  "entities": "entities.json",
+  "start": [
+    "Game",
+    "Background",
+    "Level",
+    "Player",
+    "ScoreText",
+    "MessageText",
+    "HintText"
+  ]
+}

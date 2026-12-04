@@ -1,0 +1,34 @@
+{
+  "name": "level1",
+  "title": "LEVEL 1",
+  "systems": ["Interpolation", "NameTag", "ShipTilt"],
+  "stage": { "entity": "Stage1", "speed": 90, "walls": "scenes/walls/rtype-stage1.json", "scale": 3 },
+  "boss": { "entity": "Dobkeratops", "y": 60, "amplitude": 40, "speed": 0.6, "minions": "Darter", "minion_every": 5.0 },
+  "music": "Flying Battery Zone Act 1",
+  "boss_music": "Boss 1",
+  "scripts": {
+    "logic": ["stage_system", "boss_system", "cheats", "enemy_shoot_system", "game_state", "life_system", "missile_system",
+              "mob_system", "player_system", "shoot_system", "bonus_system", "wave_system", "rules_system"],
+    "physics": ["hit_system"]
+  },
+  "waves": {
+    "pause": 3.0,
+    "first_count": 3,
+    "count_step": 2,
+    "max_count": 15,
+    "first_interval": 1.5,
+    "interval_step": 0.1,
+    "min_interval": 0.4,
+    "monsters": [
+      { "name": "TrashMob", "from_wave": 1, "weight": 6 },
+      { "name": "Swooper", "from_wave": 1, "weight": 3 },
+      { "name": "Darter", "from_wave": 2, "weight": 3 },
+      { "name": "Crab", "from_wave": 3, "weight": 2 },
+      { "name": "Tank", "from_wave": 4, "weight": 1 },
+      { "name": "Walker", "from_wave": 3, "weight": 1 },
+      { "name": "CeilingWalker", "from_wave": 4, "weight": 1 },
+      { "name": "Strider", "from_wave": 3, "weight": 2 },
+      { "name": "Leaper", "from_wave": 2, "weight": 2 }
+    ]
+  }
+}

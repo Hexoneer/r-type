@@ -1,0 +1,35 @@
+{
+  "name": "level3",
+  "title": "LEVEL 3",
+  "systems": ["Interpolation", "NameTag", "ShipTilt"],
+  "stage": { "entity": "Stage3", "speed": 90, "walls": "scenes/walls/rtype-stage3.json", "scale": 3, "start": 1280 },
+  "boss": { "entity": "Warship", "amplitude": 120, "speed": 0.7, "minions": "Hopper", "minion_every": 4.0 },
+  "music": "Level 3",
+  "boss_music": "Boss 1",
+  "scripts": {
+    "logic": ["stage_system", "boss_system", "cheats", "enemy_shoot_system", "game_state", "life_system", "missile_system",
+              "mob_system", "player_system", "shoot_system", "bonus_system", "wave_system", "rules_system"],
+    "physics": ["hit_system"]
+  },
+  "waves": {
+    "pause": 2.6,
+    "first_count": 5,
+    "count_step": 3,
+    "max_count": 20,
+    "first_interval": 1.24,
+    "interval_step": 0.1,
+    "min_interval": 0.34,
+    "monsters": [
+      { "name": "TrashMob", "from_wave": 1, "weight": 4 },
+      { "name": "Rusher", "from_wave": 1, "weight": 3 },
+      { "name": "Hopper", "from_wave": 2, "weight": 3 },
+      { "name": "Gunship", "from_wave": 3, "weight": 1 },
+      { "name": "Tank", "from_wave": 3, "weight": 1 },
+      { "name": "Walker", "from_wave": 2, "weight": 2 },
+      { "name": "SnakeHead", "from_wave": 3, "weight": 1 },
+      { "name": "CeilingWalker", "from_wave": 2, "weight": 1 },
+      { "name": "Turret", "from_wave": 2, "weight": 2 },
+      { "name": "Strider", "from_wave": 3, "weight": 2 }
+    ]
+  }
+}

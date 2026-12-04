@@ -1,0 +1,22 @@
+{
+  "name": "login",
+  "back": "back",
+  "widgets": [
+    { "type": "title", "text": "ACCOUNT", "y": 34, "size": 72 },
+    { "type": "panel", "x": 340, "y": 130, "w": 600, "h": 450 },
+    { "type": "field", "id": "username", "text": "USERNAME", "x": 380, "y": 155, "w": 520, "h": 50, "size": 28 },
+    { "type": "label", "id": "username_rule", "x": 560, "y": 158, "size": 16, "color": "dim" },
+    { "type": "field", "id": "password", "text": "PASSWORD", "action": "login", "password": true,
+      "x": 380, "y": 260, "w": 520, "h": 50, "size": 28 },
+    { "type": "label", "id": "password_rule", "x": 560, "y": 263, "size": 16, "color": "dim" },
+    { "type": "button", "action": "login", "text": "LOGIN", "x": 640, "y": 385, "size": 30, "align": "center",
+      "bar": { "x": 352, "w": 576 } },
+    { "type": "button", "action": "register", "text": "CREATE ACCOUNT", "x": 640, "y": 440, "size": 30, "align": "center",
+      "bar": { "x": 352, "w": 576 } },
+    { "type": "button", "action": "back", "text": "BACK", "sound": "none", "x": 640, "y": 495, "size": 30, "align": "center",
+      "bar": { "x": 352, "w": 576 } },
+    { "type": "label", "id": "status", "x": 640, "y": 605, "size": 18, "align": "center", "color": "status", "blink": true },
+    { "type": "label", "text": "UP/DOWN  MOVE      KEYBOARD  TYPE      ENTER  SELECT      ESC  BACK", "x": 640, "y": 665,
+      "size": 18, "align": "center", "color": "dim" }
+  ]
+}

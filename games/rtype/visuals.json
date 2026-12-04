@@ -1,0 +1,44 @@
+{
+  "screen": { "width": 1280, "height": 720 },
+  "font": "Audiowide-Regular",
+  "colors": {
+    "self": [255, 220, 60],
+    "other": [200, 210, 230],
+    "game_over": [240, 80, 80],
+    "paused": [235, 240, 255],
+    "boss": [240, 80, 80],
+    "frame": [35, 110, 190]
+  },
+  "explosions": {
+    "layer": 2,
+    "small": {
+      "sheet": "r-typesheet44", "scale": 2, "frame_time": 0.07, "sound": "explosion", "volume": 0.8,
+      "frames": [[129, 0, 33, 33], [162, 0, 33, 33], [195, 0, 33, 33], [228, 0, 33, 33], [261, 0, 33, 33], [294, 0, 33, 33]]
+    },
+    "big": {
+      "sheet": "r-typesheet44", "scale": 2, "frame_time": 0.07, "sound": "explosion_big", "volume": 0.8,
+      "frames": [[130, 34, 64, 64], [196, 34, 64, 64], [260, 34, 64, 64], [1, 99, 64, 64], [66, 99, 64, 64],
+                 [131, 99, 64, 64], [196, 99, 64, 64], [261, 99, 64, 64]]
+    }
+  },
+  "shots": { "own_volume": 0.5, "other_volume": 0.2 },
+  "name_tags": { "size": 14, "layer": 2, "alpha": 200, "gap": 4 },
+  "starfield": {
+    "layer": -1,
+    "layers": [
+      { "count": 70, "size": 2, "speed": 20, "shade": 90 },
+      { "count": 40, "size": 2, "speed": 50, "shade": 160 },
+      { "count": 15, "size": 3, "speed": 110, "shade": 255 }
+    ]
+  },
+  "chat": { "x": 20, "w": 620, "padding": 10, "text_size": 16, "row_h": 22, "max_rows": 12, "input_y": 655, "input_h": 30,
+            "show_time": 8, "fade_time": 1, "box_alpha": 170, "input_alpha": 220 },
+  "ship_tilt": { "move_threshold": 0.5, "hold_time": 0.05, "full_tilt_time": 0.15 },
+  "hud": {
+    "x": 24, "y": 16, "block_margin": 10, "ship_scale": 1.5, "lives_x": 62, "score_x": 122, "text_y": 1, "text_size": 22,
+    "score_digits": 6, "out_alpha": 70,
+    "game_over": { "text": "GAME OVER", "size": 96, "y": -70, "dim": 150 },
+    "paused": { "text": "PAUSED", "size": 64, "y": -60, "by_text": "BY ", "by_size": 24, "by_y": 25, "dim": 110 },
+    "boss_bar": { "text": "BOSS", "text_size": 18, "text_gap": 78, "w": 560, "h": 14, "bottom": 30, "border": 2 }
+  }
+}

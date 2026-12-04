@@ -1,0 +1,33 @@
+{
+  "name": "level6",
+  "title": "LEVEL 6",
+  "systems": ["Interpolation", "NameTag", "ShipTilt"],
+  "stage": { "entity": "Stage6", "speed": 90, "walls": "scenes/walls/rtype-stage6.json", "scale": 3 },
+  "boss": { "entity": "Fortress", "amplitude": 220, "speed": 1.1, "minions": "Disc", "minion_every": 3.0 },
+  "music": "Level 3",
+  "boss_music": "Boss 2",
+  "scripts": {
+    "logic": ["stage_system", "boss_system", "cheats", "enemy_shoot_system", "game_state", "life_system", "missile_system",
+              "mob_system", "player_system", "shoot_system", "bonus_system", "wave_system", "rules_system"],
+    "physics": ["hit_system"]
+  },
+  "waves": {
+    "pause": 1.9,
+    "first_count": 7,
+    "count_step": 3,
+    "max_count": 27,
+    "first_interval": 0.86,
+    "interval_step": 0.1,
+    "min_interval": 0.24,
+    "monsters": [
+      { "name": "Disc", "from_wave": 1, "weight": 4 },
+      { "name": "Rusher", "from_wave": 1, "weight": 3 },
+      { "name": "Darter", "from_wave": 1, "weight": 3 },
+      { "name": "Spinner", "from_wave": 2, "weight": 2 },
+      { "name": "Gunship", "from_wave": 3, "weight": 1 },
+      { "name": "SnakeHead", "from_wave": 2, "weight": 2 },
+      { "name": "Turret", "from_wave": 2, "weight": 2 },
+      { "name": "Trooper", "from_wave": 3, "weight": 2 }
+    ]
+  }
+}

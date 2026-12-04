@@ -1,0 +1,19 @@
+{
+  "name": "scoreboard",
+  "back": "back",
+  "widgets": [
+    { "type": "title", "text": "SCOREBOARD", "y": 34, "size": 72 },
+    { "type": "panel", "x": 170, "y": 130, "w": 940, "h": 450 },
+    { "type": "label", "text": "RANK", "x": 250, "y": 152, "size": 20, "color": "hint" },
+    { "type": "label", "text": "PLAYER", "x": 400, "y": 152, "size": 20, "color": "hint" },
+    { "type": "label", "text": "BEST SCORE", "x": 820, "y": 152, "size": 20, "color": "hint" },
+    { "type": "rect", "x": 190, "y": 182, "w": 900, "h": 2, "color": "divider" },
+    { "type": "label", "id": "scores_empty", "x": 640, "y": 330, "size": 22, "align": "center", "color": "dim" },
+    { "type": "list", "id": "scores", "selectable": false, "x": 250, "y": 198, "row_spacing": 33, "visible_rows": 10, "size": 22,
+      "bar": { "x": 182, "w": 916 }, "columns": [ { "x": 250 }, { "x": 400 }, { "x": 820 } ] },
+    { "type": "button", "action": "back", "text": "BACK", "sound": "none", "x": 640, "y": 538, "size": 26, "align": "center",
+      "bar": { "x": 182, "w": 916 } },
+    { "type": "label", "id": "status", "x": 640, "y": 605, "size": 18, "align": "center", "color": "status", "blink": true },
+    { "type": "label", "text": "ENTER / ESC  BACK", "x": 640, "y": 665, "size": 18, "align": "center", "color": "dim" }
+  ]
+}

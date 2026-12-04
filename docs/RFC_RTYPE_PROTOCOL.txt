@@ -1,0 +1,1769 @@
+R-Type Project                                                 H. Ouaadi
+Request for Comments: 1                               Epitech Marseille
+Category: Informational                                    November 2026
+
+
+                    R-Type Network Protocol (RTNP)
+                              Version 17
+
+
+Status of This Memo
+
+   This document specifies the network protocol used by the R-Type
+   project between the game server and its clients.  It
+   describes version 17 of the protocol.  Distribution of this memo is
+   unlimited.
+
+Abstract
+
+   The R-Type Network Protocol (RTNP) is a binary, little-endian
+   protocol carried over UDP.  It lets clients create an account or
+   log in, find and join game rooms on a single server, send their
+   inputs, chat with the players of their room, keep their settings
+   in their account, and receive the state of the game world.  The server is authoritative: clients only send
+   the keys they press, and the server simulates the game and
+   broadcasts the result.  RTNP provides its own sequencing, duplicate
+   and late packet rejection, keep-alive, timeout detection, and a
+   lightweight acknowledgment mechanism for the messages that must not
+   be lost.
+
+Table of Contents
+
+   1.  Introduction
+     1.1.  Requirements Language
+     1.2.  Terminology
+   2.  Overview
+   3.  Transport
+   4.  Data Encoding
+     4.1.  Integers
+     4.2.  Floating-Point Numbers
+     4.3.  Strings
+   5.  Packet Format
+     5.1.  Header
+     5.2.  Size Limits
+   6.  Message Types
+     6.1.  Opcode Summary
+     6.2.  Connect (0x01)
+     6.3.  ConnectAck (0x02)
+     6.4.  Disconnect (0x03)
+     6.5.  Heartbeat (0x04)
+     6.6.  Ack (0x05)
+     6.7.  ConnectRefused (0x06)
+     6.8.  RoomListRequest (0x07)
+     6.9.  RoomList (0x08)
+     6.10. PlayerInput (0x10)
+     6.11. EntitySpawn (0x20)
+     6.12. EntityUpdate (0x21)
+     6.13. EntityDestroy (0x22)
+     6.14. PlayerLeft (0x31)
+     6.15. Kicked (0x32)
+     6.16. GameStatus (0x33)
+     6.17. Register (0x09)
+     6.18. Login (0x0A)
+     6.19. AuthResult (0x0B)
+     6.20. ChatSend (0x40)
+     6.21. ChatMessage (0x41)
+     6.22. ScoreboardRequest (0x50)
+     6.23. Scoreboard (0x51)
+     6.24. SettingsRequest (0x60)
+     6.25. SettingsSave (0x61)
+     6.26. Settings (0x62)
+     6.27. LevelChange (0x34)
+     6.28. WorldSync (0x23)
+     6.29. VoiceSend (0x70)
+     6.30. VoiceFrame (0x71)
+     6.31. CheatSend (0x42)
+   7.  Rooms
+     7.1.  Identifiers and Limits
+     7.2.  Seat Assignment
+     7.3.  Room Lifetime
+     7.4.  Levels
+     7.5.  Entity Kinds
+     7.6.  Room Rules
+   8.  Session Lifecycle
+     8.1.  Browsing the Rooms
+     8.2.  Authentication
+     8.3.  Connection
+     8.4.  In-Game Exchange
+     8.5.  Keep-Alive and Timeouts
+     8.6.  Disconnection
+     8.7.  Chat
+     8.8.  Settings
+   9.  Sequencing
+     9.1.  Sequence Numbers
+     9.2.  Comparison
+     9.3.  Reception Rules
+   10. Reliable Messages
+     10.1. Reliable Message Types
+     10.2. Receiver Behavior
+     10.3. Sender Behavior
+   11. Error Handling
+   12. Security Considerations
+   13. Protocol Constants
+   14. Version History
+   Appendix A.  Account Database
+   Author's Address
+
+
+1.  Introduction
+
+   R-Type is a multiplayer horizontal shoot'em up.  Up to four players
+   share one game, and one server can run several games at the same
+   time.  Each game runs in its own room.
+
+   This document describes everything a program needs to talk to an
+   R-Type server or to an R-Type client: how packets are built, which
+   messages exist, in which order they are exchanged, and how each
+   side reacts to lost, duplicated, reordered, or malformed packets.
+   An implementation that follows this document can interoperate with
+   the reference implementation, whatever its language or platform.
+
+1.1.  Requirements Language
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this
+   document are to be interpreted as described in RFC 2119.
+
+1.2.  Terminology
+
+   Server:  The program that owns the game state.  It listens on one
+      UDP port and serves every room.
+
+   Client:  The program of one player.  It talks to one server.
+
+   Endpoint:  An IPv4 address and a UDP port.  The server identifies a
+      client only by its endpoint.
+
+   Room:  One game, played by at most MAX_PLAYERS players.
+
+   Account:  A username and a password stored by the server.  A
+      client MUST log in with an account before it can take a seat.
+
+   Token:  A random 64-bit value given by the server at login, that
+      the client carries in its Connect to prove that it logged in.
+
+   Seat:  A place in a room, identified by the pair (room id, player
+      id).  The player id is the index of the seat in its room, from 0
+      to MAX_PLAYERS - 1.
+
+   Session:  The state the server keeps for a seated client, and the
+      state a client keeps while it is connected.  A session starts
+      when the client is seated and ends when it leaves or times out.
+
+   Entity:  An object of the game world (a ship, a monster, a
+      missile), identified by a 32-bit entity id unique among the
+      living entities of its room.
+
+   Tick:  One step of the game simulation.  The server runs 60 ticks
+      per second.
+
+
+2.  Overview
+
+   A typical exchange looks like this:
+
+        Client                                         Server
+          |                                               |
+          |---- Login or Register (name, password) ------>|
+          |<--- AuthResult (result, token) ---------------|
+          |                                               |
+          |---- RoomListRequest ------------------------->|  optional
+          |<--- RoomList ---------------------------------|
+          |                                               |
+          |---- Login (again, same endpoint) ------------>|
+          |<--- AuthResult (same token) ------------------|
+          |---- Connect (room id or ANY_ROOM, token) ---->|
+          |<--- ConnectAck (room id, player id) ----------|
+          |<--- EntitySpawn x N (existing entities) ------|  reliable
+          |---- Ack x N --------------------------------->|
+          |                                               |
+          |---- PlayerInput (every frame) --------------->|
+          |<--- EntityUpdate (every tick) ----------------|
+          |<--- EntitySpawn / EntityDestroy --------------|  reliable
+          |---- Ack ------------------------------------->|
+          |---- ChatSend -------------------------------->|
+          |<--- ChatMessage (to the whole room) ----------|  reliable
+          |---- Heartbeat (when idle) ------------------->|
+          |<--- Heartbeat --------------------------------|
+          |                                               |
+          |---- Disconnect ------------------------------>|
+          |                         PlayerLeft to others -|
+
+   The server is authoritative.  A client MUST NOT send positions,
+   damage, scores, or any other game result.  It only sends the keys
+   held by its player.  The server decides where every entity is and
+   what happens to it.
+
+
+3.  Transport
+
+   RTNP is carried over UDP on IPv4.  The server listens on a single
+   port (4242 by default) on every interface.  All the rooms of a
+   server share this port.
+
+   UDP gives no guarantee: a datagram can be lost, duplicated,
+   reordered, or delayed.  RTNP handles each of these cases itself
+   (see Sections 9 and 10).  One UDP datagram carries exactly one RTNP
+   packet.
+
+   A client SHOULD use a port chosen by its operating system.  It
+   keeps the same local port for its whole lifetime, including when it
+   reconnects.
+
+
+4.  Data Encoding
+
+   Every multi-byte value is written in little-endian byte order: the
+   least significant byte comes first.  This order is fixed by the
+   protocol and does not depend on the byte order of the machine.
+   There is no padding between fields.
+
+4.1.  Integers
+
+   u8:   unsigned 8-bit integer, 1 byte.
+   u16:  unsigned 16-bit integer, 2 bytes, little-endian.
+   u32:  unsigned 32-bit integer, 4 bytes, little-endian.
+   u64:  unsigned 64-bit integer, 8 bytes, little-endian.
+
+   Example: the u16 value 0x1234 is sent as the bytes 0x34 0x12.
+
+4.2.  Floating-Point Numbers
+
+   f32:  IEEE 754 binary32 number, sent as the u32 that has the same
+         bit pattern (4 bytes, little-endian).
+
+   A receiver MUST reject a packet that contains a NaN or an infinite
+   f32 (see Section 11).
+
+4.3.  Strings
+
+   string:  a u8 length L, followed by L bytes of ASCII text, with no
+            terminating zero.  An empty string is the single byte 0.
+
+      +---------------+-----------------------------------------------+
+      |  Length (u8)  |  Characters (Length bytes) ...                |
+      +---------------+-----------------------------------------------+
+
+   Each field of type string has its own maximum length and allowed
+   characters, given with the message.  A receiver MUST reject a
+   string longer than its maximum, or that holds a character not
+   allowed for its field, before reading its characters.
+
+   Example: "bob" is sent as the bytes 0x03 0x62 0x6F 0x62.
+
+
+5.  Packet Format
+
+   Every packet is a fixed 10-byte header followed by a payload whose
+   format depends on the opcode.
+
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +-------------------------------+---------------+---------------+
+   |          Magic (u16)          | Version (u8)  |  Opcode (u8)  |
+   +-------------------------------+---------------+---------------+
+   |                        Sequence (u32)                         |
+   +-------------------------------+-------------------------------+
+   |       Payload Size (u16)      |                               |
+   +-------------------------------+                               +
+   |                     Payload (variable)                        |
+   +---------------------------------------------------------------+
+
+5.1.  Header
+
+   Magic (u16):  MUST be 0x5254 ("RT").  Because of the little-endian
+      order, the first two bytes on the wire are 0x54 0x52.
+
+   Version (u8):  Version of the protocol.  This document describes
+      version 6.  A receiver MUST discard a packet with any other
+      version.
+
+   Opcode (u8):  Type of the message (see Section 6).  A receiver
+      MUST discard a packet with an unknown opcode.
+
+   Sequence (u32):  Sequence number of the packet in its session
+      (see Section 9).
+
+   Payload Size (u16):  Number of bytes after the header.  It MUST be
+      equal to the size of the datagram minus 10.
+
+5.2.  Size Limits
+
+   A packet MUST NOT be larger than MAX_PACKET_SIZE (1200 bytes), so
+   the payload MUST NOT be larger than MAX_PAYLOAD_SIZE (1190 bytes).
+   This keeps every packet below the usual Internet MTU, so that it is
+   never fragmented.  A receiver MUST discard a datagram shorter than
+   the header or longer than MAX_PACKET_SIZE.
+
+
+6.  Message Types
+
+   In the diagrams below, "C -> S" means "sent by the client to the
+   server" and "S -> C" the opposite.  Only the payload is shown; the
+   header of Section 5 always comes first.
+
+6.1.  Opcode Summary
+
+   +--------+-----------------+-----------+----------+-------------+
+   | Opcode | Name            | Direction | Reliable | Payload     |
+   +--------+-----------------+-----------+----------+-------------+
+   |  0x01  | Connect         |  C -> S   |  retry   |  14 + 2r    |
+   |  0x02  | ConnectAck      |  S -> C   |    no    |  6 bytes    |
+   |  0x03  | Disconnect      |  C -> S   |    no    |  0 bytes    |
+   |  0x04  | Heartbeat       |   both    |    no    |  0 bytes    |
+   |  0x05  | Ack             |  C -> S   |    no    |  4 bytes    |
+   |  0x06  | ConnectRefused  |  S -> C   |    no    |  1 byte     |
+   |  0x07  | RoomListRequest |  C -> S   |    no    |  0 bytes    |
+   |  0x08  | RoomList        |  S -> C   |    no    |  1 + 7n     |
+   |  0x09  | Register        |  C -> S   |  retry   |  2 + u + p  |
+   |  0x0A  | Login           |  C -> S   |  retry   |  2 + u + p  |
+   |  0x0B  | AuthResult      |  S -> C   |    no    |  10 bytes   |
+   |  0x10  | PlayerInput     |  C -> S   |    no    |  5 bytes    |
+   |  0x20  | EntitySpawn     |  S -> C   |   yes    |  13 bytes   |
+   |  0x21  | EntityUpdate    |  S -> C   |    no    |  2 + 12n    |
+   |  0x22  | EntityDestroy   |  S -> C   |   yes    |  4 bytes    |
+   |  0x23  | WorldSync       |  S -> C   |    no    |  8 + 13n    |
+   |  0x31  | PlayerLeft      |  S -> C   |   yes    |  2 bytes    |
+   |  0x32  | Kicked          |  S -> C   |    no    |  1 byte     |
+   |  0x33  | GameStatus      |  S -> C   |    no    |  3 + 8n + s |
+   |  0x34  | LevelChange     |  S -> C   |   yes    |  1 byte     |
+   |  0x40  | ChatSend        |  C -> S   |    no    |  1 + t      |
+   |  0x41  | ChatMessage     |  S -> C   |   yes    |  2 + u + t  |
+   |  0x42  | CheatSend       |  C -> S   |    no    |  1 + t      |
+   |  0x50  | ScoreboardReq.  |  C -> S   |    no    |  0 bytes    |
+   |  0x51  | Scoreboard      |  S -> C   |    no    |  1 + 5n + s |
+   |  0x60  | SettingsRequest |  C -> S   |  retry   |  8 bytes    |
+   |  0x61  | SettingsSave    |  C -> S   |  retry   |  30 bytes   |
+   |  0x62  | Settings        |  S -> C   |    no    |  1 or 23    |
+   |  0x70  | VoiceSend       |  C -> S   |    no    |  2 + v      |
+   |  0x71  | VoiceFrame      |  S -> C   |    no    |  3 + v      |
+   +--------+-----------------+-----------+----------+-------------+
+
+   "retry" means that the client sends the message again until it
+   gets an answer (Sections 8.2, 8.3 and 8.8).  "yes" means that the
+   message uses the acknowledgment mechanism of Section 10.  In the
+   payload sizes, u, p, t and v are the lengths of a username, a
+   password, a chat text and an Opus frame, and r the number of rules
+   of a Connect.
+
+6.2.  Connect (0x01)
+
+   C -> S.  Asks the server for a seat.
+
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +---------------------------------------------------------------+
+   |                         Room Id (u32)                         |
+   +---------------+-----------------------------------------------+
+   |  Level (u8)   |                                               |
+   +---------------+                                               +
+   |                          Token (u64)                          |
+   +               +---------------+-------------------------------+
+   |               |Rule Count (u8)|  Rule Values (u16 each) ...
+   +---------------+---------------+-------------------------------+
+
+   Room Id:  The room to join, from 0 to MAX_ROOMS - 1, or ANY_ROOM
+      (0xFFFFFFFF) to let the server choose (see Section 7.2).
+
+   Level:  The level played by the room if this Connect opens it, from
+      0 to MAX_LEVELS - 1 (see Section 7.4).  Ignored when the client
+      joins a room that is already open.  A receiver MUST reject a
+      value of MAX_LEVELS or more.
+
+   Token:  The token of the last AuthResult (Ok) received from the
+      server (see Section 8.2).  A Connect whose token the server does
+      not know is answered with ConnectRefused (NotAuthenticated).
+
+   Rule Count:  Number of Rule Values that follow, at most MAX_RULES.
+      0 opens the room with the default rules.  A receiver MUST reject
+      a count above MAX_RULES, or one that the rest of the payload
+      does not hold (2 bytes per value).
+
+   Rule Values:  The rules of the room if this Connect opens it, one
+      value per rule of the rule list, in its order (Section 7.6).
+      Ignored when the client joins a room that is already open.
+
+   The server answers with a ConnectAck or a ConnectRefused.
+
+6.3.  ConnectAck (0x02)
+
+   S -> C.  The client is seated.
+
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +---------------------------------------------------------------+
+   |                         Room Id (u32)                         |
+   +---------------+---------------+-------------------------------+
+   | Player Id (u8)|  Level (u8)   |
+   +---------------+---------------+
+
+   Room Id:  The room the client joined.
+
+   Player Id:  The seat of the client in this room, from 0 to
+      MAX_PLAYERS - 1.  A receiver MUST reject a value of MAX_PLAYERS
+      or more.  The ship of this player has the entity id Player Id
+      (see Section 6.11).
+
+   Level:  The level played in this room (Section 7.4), the one the
+      client asked for or, for an open room, the one it was opened
+      with.  The client loads this level.  A receiver MUST reject a
+      value of MAX_LEVELS or more.
+
+6.4.  Disconnect (0x03)
+
+   C -> S.  The client leaves its room.  No payload.  The server
+   frees the seat and sends a PlayerLeft (reason Quit) to the other
+   players of the room (see Section 8.6).
+
+6.5.  Heartbeat (0x04)
+
+   Both directions.  Proves that the sender is still alive.  No
+   payload.  A client sends it when it has sent nothing for
+   HEARTBEAT_INTERVAL.  The server answers every Heartbeat it accepts
+   with a Heartbeat (see Section 8.5).
+
+6.6.  Ack (0x05)
+
+   C -> S.  Acknowledges a reliable message (see Section 10).
+
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +---------------------------------------------------------------+
+   |                   Acknowledged Sequence (u32)                 |
+   +---------------------------------------------------------------+
+
+   Acknowledged Sequence:  The Sequence field of the header of the
+      reliable packet being acknowledged.  It is not the sequence of
+      the Ack packet itself.
+
+6.7.  ConnectRefused (0x06)
+
+   S -> C.  The server cannot seat the client.
+
+    0 1 2 3 4 5 6 7
+   +---------------+
+   |  Reason (u8)  |
+   +---------------+
+
+   Reason:
+      0  RoomFull     The requested room has no free seat.
+      1  InvalidRoom  The requested room id is not ANY_ROOM and is
+                      MAX_ROOMS or more.
+      2  ServerFull   ANY_ROOM was requested, every room is open and
+                      every room is full.
+      3  NotAuthenticated
+                      The token is unknown: the client never logged
+                      in, or its login expired (Section 8.2).
+      4  InvalidLevel The Level of the Connect is not a level of the
+                      server (Section 7.4).
+
+   A receiver MUST reject any other value.  The client SHOULD stop
+   retrying its Connect and report the reason to the user.
+
+6.8.  RoomListRequest (0x07)
+
+   C -> S.  Asks for the list of the open rooms.  No payload.  The
+   sender does not need to be seated.
+
+6.9.  RoomList (0x08)
+
+   S -> C.  The open rooms of the server, sorted by room id.
+
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +---------------+
+   |  Count (u8)   |
+   +---------------+
+
+   followed by Count entries of 7 bytes:
+
+   +---------------------------------------------------------------+
+   |                         Room Id (u32)                         |
+   +---------------+---------------+---------------+---------------+
+   |  Players (u8) |  Level (u8)   |  Preset (u8)  |
+   +---------------+---------------+---------------+
+
+   Count:  Number of entries, at most MAX_ROOMS.
+
+   Room Id:  Id of an open room, less than MAX_ROOMS.
+
+   Players:  Number of players in this room, at most MAX_PLAYERS.
+
+   Level:  Level played in this room, less than MAX_LEVELS
+      (Section 7.4).
+
+   Preset:  The difficulty of the rules of this room: the number of
+      the preset its rules are (less than MAX_PRESETS), or
+      CUSTOM_RULES (0xFF) for rules that are none of them
+      (Section 7.6).
+
+   A receiver MUST reject the packet if Count is more than MAX_ROOMS,
+   if the payload is not exactly 1 + 7 * Count bytes long, or if an
+   entry is out of range.
+
+6.10.  PlayerInput (0x10)
+
+   C -> S.  The keys held by the player.
+
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +---------------------------------------------------------------+
+   |                          Tick (u32)                           |
+   +---------------+-----------------------------------------------+
+   |   Keys (u8)   |
+   +---------------+
+
+   Tick:  Counter of the client, incremented by one for each
+      PlayerInput it sends.  The server uses the sequence number, not
+      this field, to order the inputs.
+
+   Keys:  One bit per key, set while the key is held.
+
+          7   6   5   4   3   2   1   0
+        +---+---+---+---+---+---+---+---+
+        | 0 | 0 | P | S | R | L | D | U |
+        +---+---+---+---+---+---+---+---+
+
+        U  bit 0  Up
+        D  bit 1  Down
+        L  bit 2  Left
+        R  bit 3  Right
+        S  bit 4  Shoot
+        P  bit 5  Pause: set while the player has the pause screen
+                  open.  The room stops its simulation (nothing
+                  moves, no timer runs) as long as one of its players
+                  sends it; the other keys are then ignored.
+
+      Bits 6 and 7 are reserved and MUST be 0.  The server MUST reject
+      a PlayerInput with a reserved bit set.  For example, Up + Shoot
+      is 0x11.
+
+   A client SHOULD send one PlayerInput per frame while it is in
+   game.  A frame is one step of the fixed simulation of the client,
+   60 per second, whatever its display rate.  The server applies the
+   keys of the most recent accepted PlayerInput until a newer one
+   arrives.  The server decides the speed of the ship and the rate of
+   fire.
+
+6.11.  EntitySpawn (0x20)
+
+   S -> C.  Reliable.  A new entity appears.
+
+   The fields are packed without padding, so X and Y are not aligned
+   on 4 bytes:
+
+   +--------+------+-----------------+
+   | Offset | Size | Field           |
+   +--------+------+-----------------+
+   |    0   |   4  | Entity Id (u32) |
+   |    4   |   1  | Kind (u8)       |
+   |    5   |   4  | X (f32)         |
+   |    9   |   4  | Y (f32)         |
+   +--------+------+-----------------+
+                     total: 13 bytes
+
+   Entity Id:  Id of the entity in its room.  The ship of the player
+      with player id P has the entity id P, also when it respawns
+      after being destroyed.  The other entities have ids of
+      MAX_PLAYERS or more.
+
+   Kind:  What the entity is (a ship, a missile, a monster...): its
+      position in the entity list (Section 7.5).  A receiver MUST
+      accept any value, and SHOULD not show an entity of a kind it
+      does not know.
+
+   X, Y:  Position of the entity on the field, in pixels.  The field
+      is 1280 x 720, with (0, 0) at the top left corner.
+
+   A client MUST ignore an EntitySpawn for an entity it already knows:
+   the existing entities and the new ones can both announce the same
+   entity when a client joins (Section 8.3).
+
+6.12.  EntityUpdate (0x21)
+
+   S -> C.  The position of entities.
+
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +---------------------------------------------------------------+
+   |                       Server Tick (u32)                       |
+   +-------------------------------+-------------------------------+
+   |          Count (u16)          |
+   +-------------------------------+
+
+   followed by Count entries of 12 bytes:
+
+   +---------------------------------------------------------------+
+   |                        Entity Id (u32)                        |
+   +---------------------------------------------------------------+
+   |                            X (f32)                            |
+   +---------------------------------------------------------------+
+   |                            Y (f32)                            |
+   +---------------------------------------------------------------+
+
+   Server Tick:  Number of the server tick that produced these
+      positions.  It grows by one every tick (1/60 s) and is specific
+      to the room.  All the packets of a same tick carry the same
+      number.  A client uses it to interpolate the positions.
+
+   Count:  Number of entries, at most MAX_ENTITIES_PER_UPDATE (98).
+      The payload MUST be exactly 6 + 12 * Count bytes long.
+
+   Every tick, the server sends the position of every living entity
+   of the room.  When there are more than MAX_ENTITIES_PER_UPDATE
+   entities, it splits them over several EntityUpdate packets.  It
+   sends nothing for a tick where the room has no living entity.
+
+   A client MUST ignore an entry whose entity it does not know.
+   EntityUpdate is not reliable: a lost update is replaced by the next
+   one, 1/60 s later.
+
+6.13.  EntityDestroy (0x22)
+
+   S -> C.  Reliable.  An entity disappears.
+
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +---------------------------------------------------------------+
+   |                        Entity Id (u32)                        |
+   +---------------------------------------------------------------+
+
+   A client MUST ignore an EntityDestroy for an entity it does not
+   know.
+
+6.14.  PlayerLeft (0x31)
+
+   S -> C.  Reliable.  A player of the room left.
+
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5
+   +---------------+---------------+
+   | Player Id (u8)|  Reason (u8)  |
+   +---------------+---------------+
+
+   Player Id:  The seat that was freed, less than MAX_PLAYERS.
+
+   Reason:
+      0  Quit     The player sent a Disconnect.
+      1  Timeout  The player stopped answering (Sections 8.5 and
+                  10.3).
+
+   A receiver MUST reject any other value.
+
+6.15.  Kicked (0x32)
+
+   S -> C.  The server removed the client from its room, on an order
+   of its administrator or because the game is won.  Only the removed
+   client receives it; the other players of the room get a PlayerLeft
+   (reason Quit).
+
+    0 1 2 3 4 5 6 7
+   +---------------+
+   |  Reason (u8)  |
+   +---------------+
+
+   Reason:
+      0  Kicked  The client may log in and join a room again.
+      1  Banned  The account is banned: its next login fails.
+      2  Finished  The boss of the last level is beaten: the game is
+                 won, every player of the room receives it and the
+                 room closes.  The client may join a room again.
+
+   A receiver MUST reject any other value.  The server frees the seat
+   right after sending it, so it is not acknowledged: the server
+   SHOULD send it several times in a row.  The client MUST only act
+   on the first one, end its session and report the reason to the
+   user.
+
+6.16.  GameStatus (0x33)
+
+   S -> C.  Name, lives and score of the players of the room, whether
+   the game is over and the life of the boss, for the client to
+   display.
+
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5
+   +---------------+---------------+
+   | Game Over (u8)|  Count (u8)   |
+   +---------------+---------------+
+   then Count times:
+   +---------------+---------------+-------------------------------+
+   | Player Id (u8)|  Lives (u8)   |          Score (u32)          |
+   +---------------+---------------+-------------------------------+
+   |  Paused (u8)  | Name Len (u8) |  Name (Name Len bytes) ...    |
+   +---------------+---------------+-------------------------------+
+   then:
+   +---------------+
+   |   Boss (u8)   |
+   +---------------+
+
+   Game Over:  1 when no connected player has a ship or a life left,
+               0 otherwise.  A receiver MUST reject any other value.
+   Count:      Number of connected players, at most MAX_PLAYERS.
+   Player Id:  Seat of the player, less than MAX_PLAYERS.
+   Lives:      Lives left, 255 at most.
+   Score:      Points of the player in the current game.
+   Paused:     1 while the player sends the Pause bit of PlayerInput
+               (the room is stopped), 0 otherwise.  A receiver MUST
+               reject any other value.
+   Name:       Username of the player, at most MAX_USERNAME_LENGTH
+               bytes of letters, digits, '_' and '-'.  A receiver
+               MUST reject any other character.  "s" in the summary
+               table is the total length of the names.
+   Boss:       Life of the boss of the level in percent, from 1 to 100,
+               or 0 when no boss fights.  A receiver MUST reject a
+               value above 100.
+
+   The server sends a GameStatus to every player of the room when one
+   of these values changes, and again every 60 ticks (one second) since
+   it is not acknowledged.  Like an EntityUpdate, a GameStatus older
+   than the last one received MUST be ignored (Section 9.3).
+
+6.17.  Register (0x09)
+
+   C -> S.  Creates an account and logs in with it.
+
+   +---------------+-----------------------------------------------+
+   | Name Len (u8) |  Username (Name Len bytes) ...                |
+   +---------------+-----------------------------------------------+
+   | Pass Len (u8) |  Password (Pass Len bytes) ...                |
+   +---------------+-----------------------------------------------+
+
+   Username:  From MIN_USERNAME_LENGTH (3) to MAX_USERNAME_LENGTH (16)
+      characters among letters, digits, '_' and '-'.
+
+   Password:  From MIN_PASSWORD_LENGTH (8) to MAX_PASSWORD_LENGTH (64)
+      printable ASCII characters (0x20 to 0x7E).
+
+   The server MUST discard a Register whose username or password
+   breaks these rules, without answering.  Otherwise it creates the
+   account and answers with an AuthResult: Ok and a token, or
+   NameTaken if the username already has an account.
+
+6.18.  Login (0x0A)
+
+   C -> S.  Logs in with an existing account.  Same payload and same
+   rules as Register (Section 6.17).
+
+   The server answers with an AuthResult: Ok and a token, or
+   WrongPassword, UnknownUser, Banned or AlreadyLoggedIn.
+
+6.19.  AuthResult (0x0B)
+
+   S -> C.  The answer to a Register or a Login.  The fields are
+   packed without padding:
+
+   +--------+------+-----------------+
+   | Offset | Size | Field           |
+   +--------+------+-----------------+
+   |    0   |   1  | Result (u8)     |
+   |    1   |   8  | Token (u64)     |
+   |    9   |   1  | Admin (u8)      |
+   +--------+------+-----------------+
+                     total: 10 bytes
+
+   Result:
+      0  Ok               The client is logged in.
+      1  WrongPassword    The password does not match the account.
+      2  UnknownUser      No account has this username.
+      3  NameTaken        Register: the username already has an
+                          account.
+      4  InvalidName      The username breaks the rules of
+                          Section 6.17.
+      5  AlreadyLoggedIn  The account is in use from another endpoint
+                          (Section 8.2).
+      6  InvalidPassword  The password breaks the rules of
+                          Section 6.17.
+      7  Banned           The account is banned by the administrator.
+
+      A receiver MUST reject any other value.
+
+   Token:  With Ok, a random non-zero value to put in the Connect.  A
+      receiver MUST reject an Ok with a zero token.  With any other
+      result, 0.
+
+   Admin:  1 if the account has the administrator flag in the
+      database of the server, 0 otherwise.  A receiver MUST reject any
+      other value.  It only tells the client whether to unlock its
+      local tools (developer console); the server never trusts it.
+
+6.20.  ChatSend (0x40)
+
+   C -> S.  A line of chat for the players of the sender's room.
+
+   +---------------+-----------------------------------------------+
+   | Text Len (u8) |  Text (Text Len bytes) ...                    |
+   +---------------+-----------------------------------------------+
+
+   Text:  From 1 to MAX_CHAT_LENGTH (128) printable ASCII characters
+      (0x20 to 0x7E).
+
+   Only a seated client can send it.  The server discards a ChatSend
+   with an invalid text, and every ChatSend that comes less than
+   CHAT_COOLDOWN (500 ms) after the previous accepted one of the same
+   player, without telling the sender.  Otherwise it sends a
+   ChatMessage to every player of the room, the sender included.
+
+6.21.  ChatMessage (0x41)
+
+   S -> C.  Reliable.  A line of chat, shown by the client.
+
+   +---------------+-----------------------------------------------+
+   | Name Len (u8) |  Username (Name Len bytes) ...                |
+   +---------------+-----------------------------------------------+
+   | Text Len (u8) |  Text (Text Len bytes) ...                    |
+   +---------------+-----------------------------------------------+
+
+   Username:  The author of the line, with the rules of Section 6.17,
+      or empty (Name Len 0) for an announcement of the server
+      administrator.
+
+   Text:  The line, with the rules of Section 6.20.
+
+6.22.  ScoreboardRequest (0x50)
+
+   C -> S.  Asks for the best scores of the accounts.  No payload.
+   The sender does not need to be seated: the server answers it like
+   a RoomListRequest, before looking for the session of the sender.
+
+6.23.  Scoreboard (0x51)
+
+   S -> C.  The best score of each account, highest first; equal
+   scores are sorted by username.  Banned accounts and accounts that
+   never scored are left out.
+
+    0 1 2 3 4 5 6 7
+   +---------------+
+   |  Count (u8)   |
+   +---------------+
+   then Count times:
+   +---------------+-----------------------------------------------+
+   | Name Len (u8) |  Name (Name Len bytes) ...                    |
+   +---------------+-----------------------------------------------+
+   |                          Score (u32)                          |
+   +---------------------------------------------------------------+
+
+   Count:  Number of entries, at most MAX_SCOREBOARD_ENTRIES (10).
+   Name:   Username of the account, MIN_USERNAME_LENGTH (3) to
+           MAX_USERNAME_LENGTH (16) bytes of letters, digits, '_'
+           and '-'.  "s" in the summary table is the total length
+           of the names.
+   Score:  Best score of the account.
+
+   A receiver MUST reject the packet if Count is more than
+   MAX_SCOREBOARD_ENTRIES or if a name is invalid.  The payload is at
+   most 1 + 10 * (1 + 16 + 4) = 211 bytes.
+
+   Scoreboard is sent outside of any session (sequence 0) and is not
+   acknowledged: a client that gets no answer sends its request
+   again.
+
+   The scores are computed by the server, from the game it simulates
+   (Section 2).  There is no message for a client to send a score.
+   The server keeps the score of a player when its game ends: last
+   life lost, departure (Disconnect or timeout), or start of a new
+   game.  Only a score higher than the best score of the account is
+   kept.  The server MAY announce a new record in the chat of the
+   room of the player.
+
+6.24.  SettingsRequest (0x60)
+
+   C -> S.  Asks for the settings stored in the account of the
+   sender.
+
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +---------------------------------------------------------------+
+   |                          Token (u64)                          |
+   |                                                               |
+   +---------------------------------------------------------------+
+
+   Token:  The token of the last successful login (Section 6.19).
+
+   The sender does not need to be seated: the server finds the
+   account with the token, not with the session (Section 8.8).
+
+6.25.  SettingsSave (0x61)
+
+   C -> S.  Stores settings in the account of the sender.
+
+   +---------------------------------------------------------------+
+   |                          Token (u64)                          |
+   |                                                               |
+   +---------------+---------------+---------------+---------------+
+   | Master (u8)   |  Music (u8)   | Effects (u8)  |  Width (u16)  |
+   +---------------+---------------+---------------+---------------+
+   |    (Width)    |         Height (u16)          |Fullscreen (u8)|
+   +---------------+---------------+---------------+---------------+
+   |Colorblind (u8)|        Key Move Up (u16)      | Key Down (u16)|
+   +---------------+-------------------------------+---------------+
+   |   (Key Down)  |        Key Left (u16)         |Key Right (u16)|
+   +---------------+-------------------------------+---------------+
+   |  (Key Right)  |        Key Shoot (u16)        |Key Talk (u16) |
+   +---------------+-------------------------------+---------------+
+   |  (Key Talk)   |  Voice (u8)   |
+   +---------------+---------------+
+
+   Token:  As in SettingsRequest.
+
+   The 22 bytes after the token are the settings block, also used by
+   Settings (Section 6.26):
+
+   Master, Music, Effects:  Volumes in percent, 0 to MAX_VOLUME (100).
+   Width:       Window width in pixels, MIN_WINDOW_WIDTH (640) to
+                MAX_WINDOW_WIDTH (7680).
+   Height:      Window height in pixels, MIN_WINDOW_HEIGHT (360) to
+                MAX_WINDOW_HEIGHT (4320).
+   Fullscreen:  0 (windowed) or 1 (fullscreen).
+   Colorblind:  Color correction of the client, 0 to MAX_COLORBLIND
+                (3): 0 off, 1 protanopia, 2 deuteranopia, 3 tritanopia.
+   Keys:        The keys chosen by the player for move up, move down,
+                move left, move right, shoot and talk (the push-to-talk
+                of the voice chat, Section 6.29), 0 to MAX_KEY_CODE
+                (1023).  0 means the default key of the client.  The
+                codes belong to the client (the values of its Keyboard
+                enum, engine/modules/input/Keyboard.hpp): the server
+                stores them without reading them, and a client that
+                does not know a code uses its default key instead.
+   Voice:       Volume of the voices of the other players in percent,
+                0 to MAX_VOLUME (100).
+
+   A receiver MUST reject the packet if a field of the settings block
+   is out of its range.  A sender MUST NOT send such a block.
+
+6.26.  Settings (0x62)
+
+   S -> C.  The settings stored in the account.  Answer to both
+   SettingsRequest and SettingsSave.
+
+    0 1 2 3 4 5 6 7
+   +---------------+
+   |Has Settings u8|
+   +---------------+
+   then, if Has Settings is 1, the settings block of Section 6.25.
+
+   Has Settings:  0 if the account never saved settings, 1 otherwise.
+      Any other value MUST be rejected, as well as a block after a 0
+      or a missing block after a 1.
+
+   Settings is sent outside of any session (sequence 0) and is not
+   acknowledged.
+
+
+6.27.  LevelChange (0x34)
+
+   S -> C.  Reliable.  The boss of the level is beaten: the room goes
+   on with another level, with the same players, lives and scores.
+
+    0 1 2 3 4 5 6 7
+   +---------------+
+   |   Level (u8)  |
+   +---------------+
+
+   Level:  The level now played (Section 7.4), less than MAX_LEVELS.
+      A receiver MUST reject another value.
+
+   The server clears the entities of the previous level (EntityDestroy)
+   and announces those of the new one (EntitySpawn), the ships back at
+   their start.  The RoomList shows the new level of the room.  After
+   the last level, the server sends Kicked (Finished) instead.
+
+
+6.28.  WorldSync (0x23)
+
+   S -> C.  Every living entity of the room, a safety net over the
+   reliable EntitySpawn and EntityDestroy.
+
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +---------------------------------------------------------------+
+   |                       Server Tick (u32)                       |
+   +---------------+---------------+-------------------------------+
+   |Chunk Index(u8)|Chunk Count(u8)|          Count (u16)          |
+   +---------------+---------------+-------------------------------+
+
+   followed by Count entries of 13 bytes, laid out as the payload of
+   an EntitySpawn (Section 6.11): Entity Id (u32), Kind (u8), X (f32),
+   Y (f32).
+
+   Server Tick:  Tick of the room that produced the sync, the same in
+      all its chunks.
+
+   Chunk Index, Chunk Count:  The entities are split over Chunk Count
+      packets (at least 1, even when the room has no entity), Chunk
+      Index going from 0 to Chunk Count - 1.  A packet with Chunk
+      Count 0 or Chunk Index >= Chunk Count is malformed.
+
+   Count:  Number of entries, at most MAX_ENTITIES_PER_SYNC (90).
+      The payload MUST be exactly 8 + 13 * Count bytes long.
+
+   The server sends a WorldSync every WORLD_SYNC_INTERVAL_TICKS (300
+   ticks, 5 seconds), after the EntitySpawn and EntityDestroy of the
+   same tick.  It is not reliable: a client MUST drop a sync that
+   lost a chunk, and a sync older than the last complete one; the
+   next sync comes 5 seconds later.
+
+   With a complete sync, a client compares the entities with the ones
+   it shows.  Because packets can be reordered, it SHOULD only act on
+   a difference seen in 2 syncs in a row:
+
+   o  an entity of the sync it does not show is created, without the
+      effects of a new EntitySpawn (sound of a shot);
+
+   o  an entity it shows that is not in the sync is removed, without
+      an explosion.
+
+   So a lost spawn or destroy is fixed within 10 seconds, while an
+   EntitySpawn or EntityDestroy that overtakes a sync is never undone.
+
+
+6.29.  VoiceSend (0x70)
+
+   C -> S.  20 ms of the voice of the player, while it holds its talk
+   key (push-to-talk).
+
+    0                   1                   2
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3
+   +-------------------------------+---------------+-----
+   |          Size (u16)           |   Data (Size bytes) ...
+   +-------------------------------+---------------+-----
+
+   Size:  Length of Data, 1 to MAX_VOICE_BYTES (600).  A receiver MUST
+      reject another value, and a payload that is not exactly 2 + Size
+      bytes long.
+
+   Data:  One Opus frame: 20 ms of mono audio at 48000 Hz (960
+      samples), encoded at about 24 kbit/s (about 60 bytes).
+
+   A client sends at most 50 VoiceSend per second, and none when the
+   talk key is released.  VoiceSend is not reliable: a lost frame is a
+   gap of 20 ms, and the server drops a frame older than the last one
+   of the session (Section 9).  The server does not decode the frame:
+   it relays it to the other players of the room in a VoiceFrame.
+
+6.30.  VoiceFrame (0x71)
+
+   S -> C.  The voice of a player, relayed by the server to the other
+   players of its room (never back to the player itself).
+
+    0                   1                   2                   3
+    0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+   +---------------+-------------------------------+---------------+---
+   |Player Id (u8) |          Size (u16)           | Data (Size bytes)..
+   +---------------+-------------------------------+---------------+---
+
+   Player Id:  Seat of the player talking, less than MAX_PLAYERS.
+
+   Size, Data:  As in VoiceSend.
+
+   VoiceFrame is not reliable, and a client drops a frame older than
+   the last one received.  A client SHOULD keep a few frames (60 ms)
+   of each player before playing them, to absorb the jitter of the
+   network, and MAY show which players are talking.
+
+6.31.  CheatSend (0x42)
+
+   C -> S.  A cheat command of an administrator, run on the game of
+   the sender's room (the developer console of the client).
+
+   +---------------+-----------------------------------------------+
+   | Text Len (u8) |  Text (Text Len bytes) ...                    |
+   +---------------+-----------------------------------------------+
+
+   Text:  The command, "<name> [arguments]" (for example "lives 9",
+      "spawn Crab 3", "boss Dome"), with the rules of Section 6.20.
+      A receiver MUST reject another text.
+
+   Only a seated client can send it.  The server checks the Admin
+   flag of the account of the session, never a value sent by the
+   client (the Admin flag of AuthResult, Section 6.19, is only a
+   hint):
+
+   o  not an administrator: the command is not run, and the sender
+      gets a ChatMessage without username saying so;
+
+   o  an administrator: the command is run on the game of the room,
+      and every answer goes to the sender only, as a ChatMessage
+      without username (Section 6.21).  An unknown command or wrong
+      arguments get an answer too ("help" lists the commands).
+
+   Which commands exist is up to the server (the reference one reads
+   them from its game scripts); a client only sends the text typed.
+   CheatSend is not reliable: a lost command is typed again.
+
+7.  Rooms
+
+7.1.  Identifiers and Limits
+
+   A server has at most MAX_ROOMS (32) open rooms at the same time.
+   Room ids go from 0 to MAX_ROOMS - 1.  A room has MAX_PLAYERS (4)
+   seats.  The value ANY_ROOM (0xFFFFFFFF) is never a room id.
+
+7.2.  Seat Assignment
+
+   When the server receives a Connect from an endpoint that is not
+   seated, it looks for a seat as follows:
+
+   o  Room Id is ANY_ROOM (quick match):
+      1. The first open room, by increasing id, that has a free seat
+         is chosen.
+      2. If every open room is full and fewer than MAX_ROOMS rooms are
+         open, a new room is opened with the smallest unused id.
+      3. Otherwise the server answers ConnectRefused (ServerFull).
+
+   o  Room Id is less than MAX_ROOMS:
+      1. If this room is open and has a free seat, it is chosen.
+      2. If this room is open and full, the server answers
+         ConnectRefused (RoomFull).
+      3. If this room is not open, it is opened.
+
+   o  Any other Room Id: the server answers ConnectRefused
+      (InvalidRoom).
+
+   Before looking for a seat, the server answers ConnectRefused
+   (InvalidLevel) if the Level of the Connect is not one of its levels
+   (Section 7.4).  A room opened by the Connect plays this level; an
+   open room keeps the level it was opened with.
+
+   In a chosen room, the client takes the free seat with the smallest
+   player id.  The server then sends a ConnectAck with the room id, the
+   player id and the level of the room.
+
+7.3.  Room Lifetime
+
+   A room is opened by the Connect of its first player and closed when
+   its last player leaves, by Disconnect or by timeout.  When a room is
+   closed, its game is destroyed and its id can be opened again.  A
+   new opening of an id is a new game: it shares nothing with the
+   previous game that had this id.
+
+   Each room runs its own simulation, independently of the others.
+   The messages of a room are only sent to the players seated in that
+   room.
+
+7.4.  Levels
+
+   A server has from 1 to MAX_LEVELS (16) levels, numbered from 0 in
+   the order of its level list.  The protocol only carries the number:
+   the server and its clients MUST use the same level list, so that a
+   number names the same level on both sides.  A client that receives
+   a number it does not know MAY play its first level instead.
+
+   A room plays one level, chosen by the Connect that opens it.  A
+   quick match (ANY_ROOM) joins an open room whatever its level, and
+   opens a new room with the Level of the Connect when every open room
+   is full.
+
+7.5.  Entity Kinds
+
+   The server and its clients share an entity list (entities.json),
+   numbered from 0 in its order.  The Kind of an EntitySpawn is a
+   position in this list: the server reads the behavior of an entity
+   from its entry (size, speed, life), the client how to show it
+   (sprite, animation, explosion, sound).  The list has at most 256
+   entries.  As for the levels, both sides MUST use the same list.
+
+7.6.  Room Rules
+
+   A room is opened with rules: friendly fire, lives, life of the
+   monsters, number of monsters, enemy fire, bonus drops...  The server
+   and its clients share a rule list (rules.json) of at most MAX_RULES
+   rules, numbered from 0 in its order.  Each rule has a name, the
+   values it can take (each fits in a u16) and a default value.  The
+   list also names presets (the difficulties, at most MAX_PRESETS): a
+   preset gives a value to some rules, the others keep their default.
+
+   The Connect that opens a room carries one value per rule, in the
+   order of the list.  The server replaces a missing value, or a value
+   the rule cannot take, by the default of the rule, and drops the
+   values beyond the list: a client cannot open a room with rules the
+   server does not have.  A quick match (ANY_ROOM) that opens a room
+   with a Rule Count of 0 gets the default rules.  The rules of a room
+   never change while it is open; a Connect that joins it ignores its
+   own values.
+
+   The protocol only carries the values: as for the levels, both sides
+   MUST use the same rule list.  The RoomList tells the preset of each
+   room, CUSTOM_RULES when its rules are none of the presets.
+
+
+8.  Session Lifecycle
+
+8.1.  Browsing the Rooms
+
+   Before joining, a client MAY send RoomListRequest, for example once
+   per ROOM_LIST_INTERVAL (1 s) while a menu is shown.  The server
+   answers each request with a RoomList, without creating a session.
+
+8.2.  Authentication
+
+   A client MUST log in before it can take a seat.
+
+   1. The client sends a Register (new account) or a Login.  Until it
+      gets an AuthResult, it sends it again every
+      CONNECT_RETRY_INTERVAL (500 ms), at most MAX_CONNECT_ATTEMPTS
+      (10) times in total.  If no answer comes, it gives up and
+      reports that the server is unreachable.
+
+   2. The server checks the account and answers with an AuthResult.
+      With Ok, it binds a new token to the username and the endpoint
+      of the client.  Register and Login are accepted from any
+      endpoint, seated or not, and are answered out of any session.
+
+   3. A Login or a Register for a username that already has a token
+      is answered as follows:
+
+      o  from the same endpoint: Ok with the same token, since the
+         client is asking again (its answer was lost, or it logs in
+         again before a Connect);
+
+      o  from another endpoint: AlreadyLoggedIn.
+
+   4. A Register whose answer is lost is sent again and gets
+      NameTaken, since the first one created the account.  A client
+      that gets NameTaken after a resent Register SHOULD log in with
+      the same credentials instead.
+
+   A token is forgotten when its player leaves its seat (Section
+   8.6), or LOGIN_TIMEOUT (30 s) after the login if the client never
+   took a seat.  The account can then log in again from any endpoint.
+
+8.3.  Connection
+
+   1. The client sends a Connect with its token.  Until it gets an
+      answer, it sends the Connect again every CONNECT_RETRY_INTERVAL
+      (500 ms), at most MAX_CONNECT_ATTEMPTS (10) times in total.  If
+      no answer comes, it gives up and reports that the server is
+      unreachable.
+
+   2. If the token is unknown, or the server cannot seat the client,
+      it answers ConnectRefused (Section 6.7).
+
+   3. Otherwise the server seats the client, starts a session (its
+      send counter for this client starts at 0, see Section 9.1), and
+      answers ConnectAck.
+
+   4. If the endpoint is already seated (its ConnectAck was lost, or
+      it restarted its connection), the server does not take a second
+      seat, even if the Connect names another room.  It considers that
+      the client starts over: it drops the pending packets of this
+      client (Section 10.3), sends a ConnectAck with the same room id
+      and player id (the send counter continues), and restarts its
+      reception sequencing for this client (Section 9.3).  The ship of
+      this player is then destroyed with an EntityDestroy to every
+      player, without PlayerLeft, and step 5 applies again.
+
+   5. Right after a new seat is taken, the server sends to the new
+      client an EntitySpawn for every entity already present in the
+      room, then announces the new ship to every player of the room
+      with an EntitySpawn.
+
+   A client is connected once it has accepted a ConnectAck.  Before
+   that, it MUST ignore every message except ConnectAck,
+   ConnectRefused, RoomList, Scoreboard, Settings and AuthResult.  In
+   particular, it MUST NOT
+   acknowledge a reliable message before it is connected, so that the
+   server sends it again later.
+
+8.4.  In-Game Exchange
+
+   While connected:
+
+   o  The client sends PlayerInput, typically once per frame.
+
+   o  The server sends EntityUpdate every tick (60 per second),
+      EntitySpawn and EntityDestroy when entities appear or disappear,
+      and PlayerLeft when another player of the room leaves.
+
+   o  The client MAY send chat lines, that the server relays to the
+      room (Section 8.7).
+
+   o  The client acknowledges every reliable message (Section 10).
+
+8.5.  Keep-Alive and Timeouts
+
+   o  A client that has sent nothing for HEARTBEAT_INTERVAL (500 ms)
+      sends a Heartbeat.
+
+   o  The server answers every Heartbeat it accepts with a Heartbeat,
+      so that an idle room still produces traffic towards its
+      players.
+
+   o  The server considers a client disconnected when it has received
+      nothing from it for TIMEOUT (3 s).  It checks this every
+      TIMEOUT_CHECK_INTERVAL (500 ms).  It then frees the seat and
+      sends a PlayerLeft (reason Timeout) to the other players.  A
+      client that does not acknowledge a reliable message is
+      disconnected sooner, after about 2.2 s (Section 10.3).
+
+   o  A client considers the server dead when it has received nothing
+      from it for SERVER_TIMEOUT (3 s).
+
+   Any packet that passes the header and sender checks of Section 11,
+   not only a Heartbeat, proves that its sender is alive, even if the
+   rules of Section 9.3 then discard it.  The only exception is a
+   RoomListRequest: the server answers it without looking for a
+   session.
+
+8.6.  Disconnection
+
+   A client that leaves SHOULD send a Disconnect.  The Disconnect is
+   not acknowledged: if it is lost, the server detects the departure
+   by timeout (Section 8.5).
+
+   When a player leaves, by Disconnect or by timeout, the server:
+
+   1. frees the seat;
+   2. if the room is now empty, closes it (Section 7.3);
+   3. otherwise sends a PlayerLeft to every remaining player of the
+      room, and an EntityDestroy for the ship of the player that left.
+
+   When the administrator kicks or bans a player, the server first
+   sends a Kicked to that player (Section 6.15), then proceeds as
+   above.
+
+8.7.  Chat
+
+   A seated client sends a ChatSend (Section 6.20).  The server sends
+   the line back as a ChatMessage to every player of the room, the
+   sender included, with the username of the sender: a client SHOULD
+   show its own line only when this ChatMessage arrives.  The
+   administrator of the server can also send an announcement to every
+   room: a ChatMessage with an empty username.
+
+   The ChatSend is not acknowledged: a lost line is lost.  The
+   ChatMessage is reliable (Section 10), so every player of the room
+   sees every accepted line once.
+
+8.8.  Settings
+
+   The server only stores the settings of an account (Section 6.25)
+   and gives them back: it never uses them.  The client applies them,
+   so that a player finds them on any computer it logs in from.
+
+   1. Right after a successful login, the client sends a
+      SettingsRequest.  When it later changes its settings, for
+      example from an options menu, it sends a SettingsSave.  Until
+      it gets a Settings, it sends the message again every
+      SETTINGS_RETRY_INTERVAL (500 ms), at most MAX_SETTINGS_ATTEMPTS
+      (5) times in total.
+
+   2. The server answers before looking for the session of the
+      sender, like a Register or a Login.  It discards the message if
+      the token is unknown, or if it is not bound to the endpoint of
+      the sender (Section 8.2): a token alone does not give access to
+      an account.
+
+   3. For a SettingsSave, the server stores the settings, then
+      answers both messages with a Settings holding what is stored
+      now.  The answer to a SettingsSave is its confirmation: a client
+      waiting for one SHOULD ignore a Settings that differs from what
+      it saved, since it may be a late answer to an earlier request.
+
+   4. A Settings with Has Settings 0 means that the account never
+      saved any (first login).  The client then keeps its default
+      values and SHOULD send them at once with a SettingsSave.
+
+   The window size depends on the screen, not on the player: settings
+   saved on a large screen may not fit a smaller one.  A client MUST
+   limit the window it opens to the size of its screen.
+
+
+9.  Sequencing
+
+9.1.  Sequence Numbers
+
+   Each side of a session keeps its own send counter.  Every packet
+   carries the previous value plus 1, modulo 2^32.
+
+   The server keeps one counter per seated client.  The first packet
+   it sends in a session, the ConnectAck, carries the sequence 0.
+
+   The client keeps a single counter for its whole lifetime, which
+   also numbers its Connect and RoomListRequest packets and is not
+   reset by a new connection.  The server makes no assumption about
+   the first sequence it receives (Section 9.3).
+
+   A resent reliable packet keeps its original sequence number
+   (Section 10.3).
+
+   Packets sent outside of a session (RoomList, ConnectRefused,
+   AuthResult and Kicked) carry the sequence 0.  These four messages,
+   Connect, RoomListRequest, Register, Login and ConnectAck are not
+   subject to the rules of Section 9.3.
+
+9.2.  Comparison
+
+   Because the counter wraps around, sequence numbers MUST NOT be
+   compared with a plain "greater than".  A sequence a is newer than
+   a sequence b if and only if:
+
+      (int32) (a - b) > 0
+
+   where the subtraction is done on unsigned 32-bit integers and the
+   result is read as a signed 32-bit integer.  For example, 2 is newer
+   than 4294967294.
+
+9.3.  Reception Rules
+
+   Each side remembers the newest sequence it accepted from the other
+   side ("last").  The client starts from the sequence of the
+   ConnectAck it accepts.  The server starts from the first packet it
+   accepts after a Connect.  For every other packet:
+
+   1. If the sequence is equal to last, the packet is a duplicate and
+      MUST be discarded.
+
+   2. If the sequence is newer than last, the packet is accepted and
+      becomes last.
+
+   3. If the sequence is older than last, the packet arrived late:
+
+      o  a state message MUST be discarded, because a newer state was
+         already received;
+
+      o  any other message is accepted.
+
+   The state messages are:
+
+      Received by the server:  PlayerInput, Heartbeat.
+      Received by the client:  EntityUpdate, GameStatus, Heartbeat.
+
+   For example, a late EntityUpdate is discarded, so that an entity
+   never moves back to an older position.  A late EntityDestroy is
+   still applied.
+
+
+10.  Reliable Messages
+
+   Some messages are sent only once and are not replaced by a later
+   one.  If they were lost, the client would keep an entity that no
+   longer exists, or never see an entity that does.  RTNP makes them
+   reliable with an acknowledgment and retransmission mechanism.
+
+10.1.  Reliable Message Types
+
+   The reliable messages are EntitySpawn, EntityDestroy, PlayerLeft,
+   ChatMessage and LevelChange.  They are all sent by the server to the client.  The
+   reliability of a message depends only on its opcode: there is no
+   flag in the header.
+
+10.2.  Receiver Behavior
+
+   When a connected client receives a reliable message, it:
+
+   1. MUST send an Ack carrying the sequence of the received packet.
+      It MUST do so even if the message is a duplicate, because its
+      previous Ack may have been lost.  The Ack only depends on the
+      header: the payload is decoded later (Section 11).
+
+   2. MUST NOT apply the same reliable message twice.  It remembers
+      the sequences of the reliable messages it already handled, and
+      discards a message whose sequence it already knows.  It SHOULD
+      remember at least the last 1000 sequences.
+
+   3. Then applies the rules of Section 9.3.
+
+        Server                                       Client
+          |                                             |
+          |---- EntityDestroy (seq 342) ------X lost    |
+          |          ... 200 ms without Ack ...         |
+          |---- EntityDestroy (seq 342) --------------->|  applied
+          |<--- Ack (342) ------------------------------|
+          |          (342 removed from pending)         |
+
+10.3.  Sender Behavior
+
+   For each seated client, the server keeps every reliable packet it
+   sent and that was not acknowledged yet ("pending"), with the time
+   it was last sent and the number of retries.
+
+   o  When an Ack arrives, the packet with this sequence is removed
+      from the pending packets of this client.
+
+   o  Every RESEND_INTERVAL (100 ms), every pending packet that was
+      last sent RESEND_DELAY (200 ms) ago or more is sent again.  The
+      resent packet MUST be byte-for-byte identical to the original,
+      sequence included, so that the client recognizes it.
+
+   o  When a packet has been resent MAX_RETRIES (10) times without
+      being acknowledged, the client is considered disconnected, with
+      the reason Timeout (Section 8.6).
+
+   ConnectAck and ConnectRefused do not use this mechanism: the client
+   sends its Connect again until it gets one of them (Section 8.3).
+
+
+11.  Error Handling
+
+   A receiver MUST silently discard, without answering and without
+   closing anything, a datagram that:
+
+   o  is shorter than 10 bytes or longer than MAX_PACKET_SIZE;
+   o  has a wrong magic or a wrong version;
+   o  has an unknown opcode;
+   o  has a Payload Size different from the actual payload size;
+   o  has a payload that is too short or too long for its opcode;
+      a non-empty payload on Disconnect, Heartbeat, RoomListRequest
+      or ScoreboardRequest is detected with the header;
+   o  contains an out-of-range value: an enumeration value not listed
+      in this document, a player id of MAX_PLAYERS or more, a reserved
+      key bit set, a count above its maximum or inconsistent with the
+      payload size, a NaN or infinite f32;
+   o  comes from an unexpected sender: the server only accepts
+      Connect, RoomListRequest, ScoreboardRequest, Register, Login,
+      SettingsRequest and SettingsSave from an endpoint that is not
+      seated, and a client only accepts packets from its server;
+   o  goes over the rate limit of its sender: the server accepts at
+      most MAX_PACKETS_PER_SECOND (215) packets per second from a
+      seated client and discards the others, before the rules of
+      Section 9.3.
+
+   The checks of the payload of the other opcodes come after the rules
+   of Section 9.3 and, on the client, after the Ack of Section 10.2.
+   Such a packet is never applied, but it may already have moved
+   "last", been acknowledged, and refreshed the timeout of its sender.
+
+   Discarding a malformed packet never ends a session.  A session only
+   ends by Disconnect or by timeout.
+
+   The refusal of a connection is not an error of the protocol: it is
+   reported with ConnectRefused (Section 6.7).
+
+
+12.  Security Considerations
+
+   RTNP has authentication but no encryption.  It is meant to be used
+   on a local network or between trusted players.
+
+   o  Accounts: the password is sent in clear in Register and Login.
+      The server only stores a salted SHA-256 hash of it.  An attacker
+      able to read the traffic can read the password.
+
+   o  Identity: a seat is only given to a client with a valid token,
+      a random 64-bit value from its login.  Once seated, the server
+      identifies a client only by its endpoint: an attacker able to
+      send packets with the source address of a player can act as
+      this player.  One account can only be used from one endpoint at
+      a time (AlreadyLoggedIn).  The settings of an account are only
+      read or written with its token and from the endpoint bound to
+      it (Section 8.8).
+
+   o  Administration: the administrator of the server can kick or ban
+      a player (Kicked, Section 6.15), and unban an account.  A banned
+      account cannot log in (Banned).  The Admin flag of AuthResult is
+      only a hint for the client: the cheats (CheatSend, Section 6.31)
+      are checked against the account of the session by the server.
+
+   o  Authority: the server never trusts a game result coming from a
+      client.  A client only sends its keys, so a modified client
+      cannot teleport, deal damage, or score points.  For the same
+      reason, the scoreboard (Section 6.23) only holds scores
+      computed by the server.
+
+   o  Input validation: every field is checked before use
+      (Section 11), and counts are checked against the remaining
+      payload before any allocation or loop.  A malformed packet
+      cannot make the server read out of bounds or allocate a large
+      amount of memory.
+
+   o  Resource limits: the number of rooms (MAX_ROOMS) and of seats
+      (MAX_PLAYERS) is bounded.  Room ids are bounded, so a client
+      cannot exhaust them.
+
+   o  Flooding: a seated client is limited to MAX_PACKETS_PER_SECOND
+      packets per second (Section 11), and to one chat line per
+      CHAT_COOLDOWN.  SettingsSave comes before this limit, and the
+      account database is rewritten on each change: the server only
+      writes it when the settings differ from the stored ones, so a
+      repeated or resent SettingsSave does not touch the disk.
+
+   o  Amplification: a 10-byte RoomListRequest can produce a RoomList
+      of up to 171 bytes.  The rate limit only applies to seated
+      clients: the server does not limit the RoomListRequest,
+      ScoreboardRequest (up to 211 bytes of Scoreboard), Register,
+      Login, SettingsRequest and SettingsSave (both answered with at
+      most 9 bytes) of an endpoint that is not seated.  A server exposed
+      to the Internet SHOULD rate-limit them too.
+
+
+13.  Protocol Constants
+
+   +---------------------------+-------------+-----------------------+
+   | Name                      | Value       | Section               |
+   +---------------------------+-------------+-----------------------+
+   | PROTOCOL_MAGIC            | 0x5254      | 5.1                   |
+   | PROTOCOL_VERSION          | 17          | 5.1                   |
+   | HEADER_SIZE               | 10 bytes    | 5                     |
+   | MAX_PACKET_SIZE           | 1200 bytes  | 5.2                   |
+   | MAX_PAYLOAD_SIZE          | 1190 bytes  | 5.2                   |
+   | MAX_PLAYERS               | 4           | 7.1                   |
+   | MAX_ROOMS                 | 32          | 7.1                   |
+   | MAX_LEVELS                | 16          | 7.4                   |
+   | MAX_RULES                 | 16          | 7.6                   |
+   | MAX_PRESETS               | 16          | 7.6                   |
+   | CUSTOM_RULES              | 0xFF        | 6.9                   |
+   | ANY_ROOM                  | 0xFFFFFFFF  | 6.2                   |
+   | MAX_ENTITIES_PER_UPDATE   | 98          | 6.12                  |
+   | MAX_ENTITIES_PER_SYNC     | 90          | 6.28                  |
+   | WORLD_SYNC_INTERVAL_TICKS | 300 (5 s)   | 6.28                  |
+   | MIN_USERNAME_LENGTH       | 3           | 6.17                  |
+   | MAX_USERNAME_LENGTH       | 16          | 6.17                  |
+   | MIN_PASSWORD_LENGTH       | 8           | 6.17                  |
+   | MAX_PASSWORD_LENGTH       | 64          | 6.17                  |
+   | MAX_SCOREBOARD_ENTRIES    | 10          | 6.23                  |
+   | MAX_VOLUME                | 100         | 6.25                  |
+   | MIN_WINDOW_WIDTH          | 640         | 6.25                  |
+   | MAX_WINDOW_WIDTH          | 7680        | 6.25                  |
+   | MIN_WINDOW_HEIGHT         | 360         | 6.25                  |
+   | MAX_WINDOW_HEIGHT         | 4320        | 6.25                  |
+   | MAX_VOICE_BYTES           | 600         | 6.29                  |
+   | MAX_CHAT_LENGTH           | 128         | 6.20                  |
+   | CHAT_COOLDOWN             | 500 ms      | 6.20                  |
+   | LOGIN_TIMEOUT             | 30 s        | 8.2                   |
+   | MAX_PACKETS_PER_SECOND    | 215         | 11                    |
+   | Default server port       | 4242        | 3                     |
+   | Server tick rate          | 60 Hz       | 8.4                   |
+   | ROOM_LIST_INTERVAL        | 1 s         | 8.1                   |
+   | CONNECT_RETRY_INTERVAL    | 500 ms      | 8.3                   |
+   | MAX_CONNECT_ATTEMPTS      | 10          | 8.3                   |
+   | SETTINGS_RETRY_INTERVAL   | 500 ms      | 8.8                   |
+   | MAX_SETTINGS_ATTEMPTS     | 5           | 8.8                   |
+   | HEARTBEAT_INTERVAL        | 500 ms      | 8.5                   |
+   | TIMEOUT (server)          | 3 s         | 8.5                   |
+   | TIMEOUT_CHECK_INTERVAL    | 500 ms      | 8.5                   |
+   | SERVER_TIMEOUT (client)   | 3 s         | 8.5                   |
+   | RESEND_INTERVAL           | 100 ms      | 10.3                  |
+   | RESEND_DELAY              | 200 ms      | 10.3                  |
+   | MAX_RETRIES               | 10          | 10.3                  |
+   +---------------------------+-------------+-----------------------+
+
+
+14.  Version History
+
+   Version 1:  Single game per server.  Empty Connect payload, player
+      id only in ConnectAck.
+
+   Version 2:  Rooms.  Connect carries a room id, ConnectAck carries
+      the room id and the player id.  New message ConnectRefused
+      (0x05).
+
+   Version 3:  Room list.  New messages RoomListRequest (0x06) and
+      RoomList (0x07).  Later revisions kept the version number while
+      adding reliability: sequence numbers become per session and are
+      checked at reception, EntitySpawn, EntityDestroy and PlayerLeft
+      become reliable, and the new message Ack takes 0x05, which moves
+      ConnectRefused, RoomListRequest and RoomList to 0x06, 0x07 and
+      0x08.  These revisions cannot talk to each other.
+
+   Version 4:  Interpolation.  EntityUpdate starts with the server
+      tick, so MAX_ENTITIES_PER_UPDATE goes from 99 to 98.
+
+   Version 5:  Accounts.  New messages Register (0x09), Login (0x0A)
+      and AuthResult (0x0B).  Connect carries the token of the login,
+      and ConnectRefused gets the reason NotAuthenticated.
+
+   Version 6:  Chat.  New messages ChatSend (0x40) and ChatMessage
+      (0x41, reliable).  AuthResult gets the Admin flag; this byte was
+      added after the first version 6 binaries, which cannot log in
+      with the later ones.
+
+   Version 7:  Scoreboard.  New messages ScoreboardRequest (0x50) and
+      Scoreboard (0x51).
+
+   Version 8:  Settings.  New messages SettingsRequest (0x60),
+      SettingsSave (0x61) and Settings (0x62).
+
+   Version 9:  Levels.  Connect, ConnectAck and the entries of
+      RoomList get a Level byte; new ConnectRefused reason
+      InvalidLevel (4).
+
+   Version 10:  Entity kinds.  The Type of EntitySpawn becomes a Kind,
+      a position in the shared entity list (Section 7.5), instead of a
+      fixed list of 7 types.
+
+   Version 11:  Pause.  Bit 5 of the PlayerInput keys stops the room
+      while it is set; each entry of GameStatus gets a Paused byte.
+
+   Version 12:  Boss and levels in a row.  GameStatus ends with the
+      life of the boss; new message LevelChange (0x34); new Kicked
+      reason Finished (2).  The message CheatSend (0x42) was added
+      later in this version, without a new version number.
+
+   Version 13:  Accessibility.  The settings block (Section 6.25) gets
+      the color blind mode and the keys of the player: SettingsSave
+      grows to 27 bytes, Settings to 20.
+
+   Version 14:  Voice chat.  New messages VoiceSend (0x70) and
+      VoiceFrame (0x71), not reliable.
+
+   Version 15:  Resynchronization.  New message WorldSync (0x23, not
+      reliable): every 5 seconds, the server sends every living entity
+      so that a client fixes a spawn or a destroy it missed.
+
+   Version 16:  Voice chat settings.  The settings block (Section 6.25)
+      gets the talk key and the volume of the voices: SettingsSave
+      grows to 30 bytes, Settings to 23.
+
+   Version 17:  Room rules.  Connect carries the rules of the room it
+      opens (Rule Count and Rule Values), the entries of RoomList the
+      preset of the rules of each room (7 bytes).  New Section 7.6.
+
+   Peers of different versions cannot talk to each other: each side
+   discards the packets of another version (Section 5.1).
+
+
+Appendix A.  Account Database
+
+   The accounts are stored by the server in a JSON file
+   (accounts.json); clients never read it.
+
+   {
+       "accounts": [
+           {
+               "username": "alice",
+               "salt": "a33e77597b97e1108e30c3252d7717c4",
+               "hash": "<64 hexadecimal digits>",
+               "banned": false,
+               "admin": false,
+               "best_score": 4200,
+               "settings": {
+                   "master_volume": 80,
+                   "music_volume": 50,
+                   "effects_volume": 100,
+                   "width": 1920,
+                   "height": 1080,
+                   "fullscreen": false,
+                   "colorblind": 2,
+                   "keys": [23, 19, 1, 4, 99, 22],
+                   "voice_volume": 100
+               }
+           }
+       ]
+   }
+
+   username:    3 to 16 letters, digits, '_' or '-'.
+   salt, hash:  Hexadecimal; hash is SHA-256(salt + password).
+   banned:      Optional, false if absent.  A banned account cannot
+                log in and is left out of the scoreboard.
+   admin:       Optional, false if absent.  Only written by hand.
+   best_score:  Optional, 0 if absent (accounts created before the
+                scoreboard).  Best score of the account, written only
+                when it is beaten.
+   settings:    Optional, absent until the first SettingsSave
+                (Section 8.8).  The fields and ranges of the settings
+                block of Section 6.25; fullscreen is a boolean and
+                keys an array of 6 numbers.  colorblind and keys are
+                optional (0 if absent: settings saved before version
+                13); keys may have 5 numbers, the talk key then being
+                0 (settings saved before version 16); voice_volume is
+                optional (100 if absent).  Never used by the server.
+
+   An entry with a missing or invalid username, salt or hash is
+   skipped; an invalid optional field is ignored.  The file is written
+   to a temporary file first, then renamed over the old one.
+
+
+Author's Address
+
+   Hatim Ouaadi
+   Epitech Marseille
+   R-Type project, network and server

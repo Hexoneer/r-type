@@ -1,0 +1,19 @@
+{
+  "rules": [
+    { "name": "lives", "label": "LIVES", "min": 1, "max": 9, "step": 1, "default": 3 },
+    { "name": "friendly_fire", "label": "FRIENDLY FIRE", "choices": ["OFF", "ON"], "default": 0 },
+    { "name": "monster_life", "label": "MONSTER LIFE", "min": 50, "max": 300, "step": 25, "default": 100, "suffix": "%" },
+    { "name": "boss_life", "label": "BOSS LIFE", "min": 50, "max": 300, "step": 25, "default": 100, "suffix": "%" },
+    { "name": "monster_count", "label": "MONSTERS PER WAVE", "min": 50, "max": 200, "step": 25, "default": 100, "suffix": "%" },
+    { "name": "enemy_fire", "label": "ENEMY FIRE RATE", "min": 0, "max": 200, "step": 25, "default": 100, "suffix": "%" },
+    { "name": "enemy_shot_speed", "label": "ENEMY SHOT SPEED", "min": 50, "max": 200, "step": 25, "default": 100, "suffix": "%" },
+    { "name": "bonus_drops", "label": "BONUS DROPS", "min": 0, "max": 300, "step": 25, "default": 100, "suffix": "%" }
+  ],
+  "presets": [
+    { "name": "EASY", "values": { "lives": 5, "monster_life": 75, "boss_life": 75, "monster_count": 75, "enemy_fire": 50,
+                                  "enemy_shot_speed": 75, "bonus_drops": 150 } },
+    { "name": "NORMAL", "values": {} },
+    { "name": "HARD", "values": { "lives": 2, "monster_life": 150, "boss_life": 150, "monster_count": 125, "enemy_fire": 150,
+                                  "enemy_shot_speed": 125, "bonus_drops": 75 } }
+  ]
+}

@@ -1,0 +1,37 @@
+push.sh
+rtype-project.pdf
+*.exe
+
+*.o
+r-type_server
+r-type_client
+libshared_network.so
+shared_network.dll
+build/
+build-merge-check/
+net_stats.csv
+
+# Documentation pipeline output (doxygen HTML+XML, exhale api pages, sphinx site)
+docs/html/
+docs/xml/
+docs/api/
+docs/_build/
+.venv/
+games/rtype/server/src/auth/db/*.json
+games/rtype/server/src/auth/db/*.tmp
+__pycache__/
+*.pyc
+
+# Editor settings
+.vscode/
+
+# Client settings and last username (written next to the client)
+client_settings.json
+client_settings.json.tmp
+
+# Doodle Jump
+games/doodlejump/highscore.json
+__pycache__/
+build-*/
+/engine-run
+/doodle-jump

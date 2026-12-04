@@ -1,0 +1,24 @@
+{
+  "name": "controls",
+  "back": "back",
+  "widgets": [
+    { "type": "title", "text": "CONTROLS", "y": 34, "size": 72 },
+    { "type": "panel", "x": 190, "y": 125, "w": 900, "h": 470 },
+    { "type": "label", "text": "ACTION", "x": 260, "y": 147, "size": 20, "color": "hint" },
+    { "type": "label", "text": "KEY", "x": 580, "y": 147, "size": 20, "color": "hint" },
+    { "type": "label", "text": "GAMEPAD", "x": 800, "y": 147, "size": 20, "color": "hint" },
+    { "type": "rect", "x": 210, "y": 177, "w": 860, "h": 2, "color": "divider" },
+    { "type": "list", "id": "bindings", "x": 260, "y": 195, "row_spacing": 44, "visible_rows": 6, "size": 26,
+      "bar": { "x": 202, "w": 876 },
+      "columns": [ { "x": 260 }, { "x": 580 }, { "x": 800 } ] },
+    { "type": "label", "text": "THE ARROW KEYS ALWAYS MOVE THE SHIP", "x": 640, "y": 465, "size": 18, "align": "center",
+      "color": "dim" },
+    { "type": "button", "action": "reset_controls", "text": "DEFAULT KEYS", "x": 640, "y": 500, "size": 26, "align": "center",
+      "bar": { "x": 202, "w": 876 } },
+    { "type": "button", "action": "back", "text": "BACK", "sound": "none", "x": 640, "y": 548, "size": 26, "align": "center",
+      "bar": { "x": 202, "w": 876 } },
+    { "type": "label", "id": "status", "x": 640, "y": 615, "size": 18, "align": "center", "color": "status", "blink": true },
+    { "type": "label", "text": "UP/DOWN  MOVE      ENTER  CHANGE KEY      ESC  BACK", "x": 640, "y": 665, "size": 18,
+      "align": "center", "color": "dim" }
+  ]
+}

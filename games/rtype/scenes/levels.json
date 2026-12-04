@@ -1,0 +1,12 @@
+{
+  "scenes": [
+    "scenes/level1.json",
+    "scenes/level2.json",
+    "scenes/level3.json",
+    "scenes/level4.json",
+    "scenes/level5.json",
+    "scenes/level6.json",
+    "scenes/level7.json",
+    "scenes/level8.json"
+  ]
+}

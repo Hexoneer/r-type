@@ -1,0 +1,13 @@
+{
+  "name": "main",
+  "widgets": [
+    { "type": "rect", "x": 290, "y": 110, "w": 700, "h": 3, "color": "frame" },
+    { "type": "rect", "x": 290, "y": 285, "w": 700, "h": 3, "color": "frame" },
+    { "type": "title", "text": "R-TYPE", "y": 118, "size": 150 },
+    { "type": "label", "text": "ONLINE SPACE SHOOTER", "x": 640, "y": 310, "size": 22, "align": "center", "color": "hint" },
+    { "type": "button", "action": "play", "text": "PLAY", "x": 640, "y": 395, "size": 56, "align": "center" },
+    { "type": "button", "action": "options", "text": "OPTIONS", "x": 640, "y": 475, "size": 56, "align": "center" },
+    { "type": "button", "action": "quit", "text": "QUIT", "x": 640, "y": 555, "size": 56, "align": "center" },
+    { "type": "label", "text": "UP/DOWN  MOVE      ENTER  SELECT", "x": 640, "y": 665, "size": 18, "align": "center", "color": "dim" }
+  ]
+}

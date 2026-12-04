@@ -1,0 +1,468 @@
+{
+  "layers": [
+    "player",
+    "platform",
+    "enemy",
+    "item"
+  ],
+  "collisions": [
+    [
+      "player",
+      "platform"
+    ],
+    [
+      "player",
+      "enemy"
+    ],
+    [
+      "player",
+      "item"
+    ]
+  ],
+  "entities": [
+    {
+      "name": "Game",
+      "components": {
+        "GameState": {
+          "best_file": "highscore.json"
+        },
+        "RulesConfig": {
+          "music": "theme"
+        },
+        "CameraConfig": {},
+        "ResolveConfig": {},
+        "HudConfig": {},
+        "AmbienceConfig": {
+          "sounds": {
+            "monster": {
+              "length": 15.79,
+              "volume": 1.0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Background",
+      "components": {
+        "Transform2D": {
+          "x": 0,
+          "y": 0
+        },
+        "Rect": {
+          "width": 480,
+          "height": 800,
+          "layer": 0,
+          "color": [
+            250,
+            246,
+            226
+          ]
+        }
+      }
+    },
+    {
+      "name": "Level",
+      "components": {
+        "LevelConfig": {
+          "start_platform": "StartPlatform",
+          "spawn_ahead": 250,
+          "margin": 20,
+          "gap_min": 70,
+          "gap_max": 120,
+          "gap_growth": 0.04,
+          "gap_limit": 190,
+          "platforms": [
+            {
+              "template": "Platform",
+              "weight": 10
+            },
+            {
+              "template": "MovingPlatform",
+              "weight": 3,
+              "from_score": 300
+            },
+            {
+              "template": "BreakablePlatform",
+              "weight": 3,
+              "from_score": 600
+            },
+            {
+              "template": "SpringPlatform",
+              "weight": 2,
+              "from_score": 150
+            }
+          ],
+          "coin": {
+            "template": "Coin",
+            "chance": 0.18,
+            "above": 38
+          },
+          "monster": {
+            "template": "Monster",
+            "chance": 0.07,
+            "from_score": 800,
+            "above": 70
+          },
+          "guard": {
+            "template": "PlatformMonster",
+            "on": [
+              "Platform"
+            ],
+            "chance": 0.14,
+            "from_score": 150
+          }
+        }
+      }
+    },
+    {
+      "name": "Player",
+      "components": {
+        "World": {},
+        "Player": {},
+        "Wrap": {},
+        "Transform2D": {
+          "x": 216,
+          "y": 600,
+          "scale_x": 0.40625,
+          "scale_y": 0.40625
+        },
+        "Sprite": {
+          "url": "player_round",
+          "layer": 5
+        },
+        "Rigidbody2D": {
+          "w": 50,
+          "h": 50,
+          "layer": "player"
+        },
+        "Spawn": {
+          "x": 216,
+          "y": 600
+        },
+        "Kinematics": {
+          "prev_bottom": 650
+        },
+        "Gravity": {
+          "value": 1800
+        },
+        "Jumper": {
+          "jump_speed": 900
+        },
+        "SideControl": {
+          "speed": 360,
+          "accel": 2600
+        },
+        "OnFall": {
+          "sound": "fall"
+        }
+      }
+    },
+    {
+      "name": "ScoreText",
+      "components": {
+        "HudText": {
+          "role": "score"
+        },
+        "Transform2D": {
+          "x": 14,
+          "y": 10
+        },
+        "Text": {
+          "text": "",
+          "size": 26,
+          "layer": 10,
+          "color": [
+            40,
+            40,
+            40
+          ]
+        }
+      }
+    },
+    {
+      "name": "MessageText",
+      "components": {
+        "HudText": {
+          "role": "message"
+        },
+        "Transform2D": {
+          "x": 240,
+          "y": 250
+        },
+        "Text": {
+          "text": "",
+          "size": 52,
+          "layer": 10,
+          "align": "center",
+          "color": [
+            40,
+            40,
+            40
+          ]
+        }
+      }
+    },
+    {
+      "name": "HintText",
+      "components": {
+        "HudText": {
+          "role": "hint"
+        },
+        "Transform2D": {
+          "x": 240,
+          "y": 330
+        },
+        "Text": {
+          "text": "",
+          "size": 22,
+          "layer": 10,
+          "align": "center",
+          "color": [
+            90,
+            90,
+            90
+          ]
+        }
+      }
+    },
+    {
+      "name": "StartPlatform",
+      "components": {
+        "World": {},
+        "Platform": {
+          "sound": "jump"
+        },
+        "Transform2D": {
+          "x": 0,
+          "y": 0
+        },
+        "Rect": {
+          "width": 90,
+          "height": 16,
+          "layer": 1,
+          "color": [
+            92,
+            170,
+            70
+          ]
+        },
+        "Rigidbody2D": {
+          "w": 90,
+          "h": 16,
+          "layer": "platform"
+        }
+      }
+    },
+    {
+      "name": "Platform",
+      "components": {
+        "World": {},
+        "Platform": {
+          "sound": "jump"
+        },
+        "Transform2D": {
+          "x": 0,
+          "y": 0
+        },
+        "Rect": {
+          "width": 80,
+          "height": 16,
+          "layer": 1,
+          "color": [
+            92,
+            170,
+            70
+          ]
+        },
+        "Rigidbody2D": {
+          "w": 80,
+          "h": 16,
+          "layer": "platform"
+        }
+      }
+    },
+    {
+      "name": "MovingPlatform",
+      "components": {
+        "World": {},
+        "Platform": {
+          "sound": "jump"
+        },
+        "Transform2D": {
+          "x": 0,
+          "y": 0
+        },
+        "Rect": {
+          "width": 80,
+          "height": 16,
+          "layer": 1,
+          "color": [
+            70,
+            130,
+            200
+          ]
+        },
+        "Rigidbody2D": {
+          "w": 80,
+          "h": 16,
+          "layer": "platform"
+        },
+        "Mover": {
+          "speed": 110
+        }
+      }
+    },
+    {
+      "name": "BreakablePlatform",
+      "components": {
+        "World": {},
+        "Platform": {},
+        "Transform2D": {
+          "x": 0,
+          "y": 0
+        },
+        "Rect": {
+          "width": 80,
+          "height": 16,
+          "layer": 1,
+          "color": [
+            170,
+            110,
+            70
+          ]
+        },
+        "Rigidbody2D": {
+          "w": 80,
+          "h": 16,
+          "layer": "platform"
+        },
+        "Breakable": {}
+      }
+    },
+    {
+      "name": "SpringPlatform",
+      "components": {
+        "World": {},
+        "Platform": {
+          "bounce": 1.7,
+          "sound": "jump"
+        },
+        "Transform2D": {
+          "x": 0,
+          "y": 0
+        },
+        "Rect": {
+          "width": 80,
+          "height": 16,
+          "layer": 1,
+          "color": [
+            230,
+            170,
+            40
+          ]
+        },
+        "Rigidbody2D": {
+          "w": 80,
+          "h": 16,
+          "layer": "platform"
+        }
+      }
+    },
+    {
+      "name": "Coin",
+      "components": {
+        "World": {},
+        "Item": {
+          "value": 50,
+          "sound": "coin"
+        },
+        "Transform2D": {
+          "x": 0,
+          "y": 0
+        },
+        "Rect": {
+          "width": 22,
+          "height": 22,
+          "layer": 2,
+          "color": [
+            250,
+            205,
+            40
+          ]
+        },
+        "Rigidbody2D": {
+          "w": 22,
+          "h": 22,
+          "layer": "item"
+        }
+      }
+    },
+    {
+      "name": "Monster",
+      "components": {
+        "World": {},
+        "Enemy": {
+          "stomp_sound": "stomp",
+          "hit_sound": "monster"
+        },
+        "Mover": {
+          "speed": 90
+        },
+        "Bob": {
+          "amplitude": 18,
+          "speed": 3.0
+        },
+        "Transform2D": {
+          "x": 0,
+          "y": 0
+        },
+        "Rect": {
+          "width": 52,
+          "height": 44,
+          "layer": 3,
+          "color": [
+            200,
+            60,
+            80
+          ]
+        },
+        "Rigidbody2D": {
+          "w": 52,
+          "h": 44,
+          "layer": "enemy"
+        }
+      }
+    },
+    {
+      "name": "PlatformMonster",
+      "components": {
+        "World": {},
+        "Enemy": {
+          "stompable": false
+        },
+        "Patrol": {
+          "speed": 55
+        },
+        "Ambient": {
+          "sound": "monster"
+        },
+        "Transform2D": {
+          "x": 0,
+          "y": 0,
+          "scale_x": 0.4375,
+          "scale_y": 0.4375
+        },
+        "Sprite": {
+          "url": "monster_small",
+          "layer": 3
+        },
+        "Rigidbody2D": {
+          "w": 52,
+          "h": 66,
+          "layer": "enemy"
+        }
+      }
+    }
+  ]
+}

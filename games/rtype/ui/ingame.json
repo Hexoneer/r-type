@@ -1,0 +1,7 @@
+{
+  "name": "ingame",
+  "back": "back",
+  "widgets": [
+    { "type": "label", "text": "ENTER  CHAT     ESC  PAUSE", "x": 1260, "y": 665, "size": 18, "align": "right", "color": "dim" }
+  ]
+}

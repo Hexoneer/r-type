@@ -1,0 +1,39 @@
+{
+  "field": { "width": 1280, "height": 720 },
+  "player": {
+    "entity": "Player",
+    "lives": 3,
+    "invincibility": 1.5,
+    "respawn_delay": 2.0,
+    "spawn_protection": 2.0,
+    "start": { "x": 100, "y": 100, "spacing": 100 }
+  },
+  "missile": "Missile",
+  "enemy_missile": "EnemyMissile",
+  "default_monster": "TrashMob",
+  "weapons": {
+    "shot": { "cooldown": 0.25 },
+    "lasers": {
+      "reflect": {
+        "levels": [
+          { "cooldown": 0.25, "shots": ["Missile", "ReflectUp", "ReflectDown"] },
+          { "cooldown": 0.16, "shots": ["Missile", "ReflectUp", "ReflectDown"] }
+        ]
+      },
+      "helix": {
+        "levels": [
+          { "cooldown": 0.35, "shots": ["Helix"] },
+          { "cooldown": 0.2, "shots": ["Helix"] }
+        ]
+      }
+    }
+  },
+  "bonus": {
+    "drop_chance": 0.08,
+    "items": { "BlueCrystal": 3, "RedCrystal": 3, "BitItem": 2, "SpeedItem": 2 },
+    "max_bits": 2,
+    "max_speed": 2,
+    "speed_step": 0.25,
+    "pod_hit_every": 0.25
+  }
+}

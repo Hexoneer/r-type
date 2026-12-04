@@ -1,0 +1,33 @@
+{
+  "font": "Audiowide-Regular",
+  "screen_width": 1280,
+  "screen_height": 720,
+  "colors": {
+    "text": [200, 210, 230],
+    "selected": [255, 220, 60],
+    "dim": [110, 115, 140],
+    "hint": [120, 150, 200],
+    "status": [255, 140, 60],
+    "on": [90, 220, 120],
+    "off": [35, 45, 75],
+    "full": [240, 80, 80],
+    "panel": [5, 9, 26, 235],
+    "frame": [35, 110, 190],
+    "divider": [35, 65, 125],
+    "highlight": [25, 45, 115, 190],
+    "field": [20, 35, 80, 220],
+    "gold": [255, 200, 50],
+    "silver": [200, 210, 225],
+    "bronze": [215, 140, 80]
+  },
+  "title_layers": [
+    { "shift": 0.0625, "color": [5, 30, 40] },
+    { "shift": 0.03125, "color": [15, 85, 100] },
+    { "shift": -0.03125, "color": [250, 235, 250] },
+    { "shift": -0.0104167, "color": [180, 245, 245] },
+    { "shift": 0, "color": [40, 165, 175] }
+  ],
+  "cursor": { "sheet": "r-typesheet42", "x": 66, "y": 0, "w": 33, "h": 17, "scale": 2, "gap": 100, "amplitude": 3, "speed": 4 },
+  "sounds": { "move": "menu_move", "select": "menu_select", "back": "menu_back", "volume": 0.7 },
+  "overlay": { "layer": 10, "dim": 150 }
+}

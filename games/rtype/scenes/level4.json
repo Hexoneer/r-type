@@ -1,0 +1,33 @@
+{
+  "name": "level4",
+  "title": "LEVEL 4",
+  "systems": ["Interpolation", "NameTag", "ShipTilt"],
+  "stage": { "entity": "Stage4", "speed": 90, "walls": "scenes/walls/rtype-stage4.json", "scale": 3 },
+  "boss": { "entity": "Core", "amplitude": 200, "speed": 1.0, "minions": "Pod", "minion_every": 3.5 },
+  "music": "Level 1",
+  "boss_music": "Boss 2",
+  "scripts": {
+    "logic": ["stage_system", "boss_system", "cheats", "enemy_shoot_system", "game_state", "life_system", "missile_system",
+              "mob_system", "player_system", "shoot_system", "bonus_system", "wave_system", "rules_system"],
+    "physics": ["hit_system"]
+  },
+  "waves": {
+    "pause": 2.4,
+    "first_count": 6,
+    "count_step": 3,
+    "max_count": 22,
+    "first_interval": 1.11,
+    "interval_step": 0.1,
+    "min_interval": 0.31,
+    "monsters": [
+      { "name": "Pod", "from_wave": 1, "weight": 4 },
+      { "name": "Bug", "from_wave": 1, "weight": 3 },
+      { "name": "Spinner", "from_wave": 2, "weight": 3 },
+      { "name": "Disc", "from_wave": 2, "weight": 2 },
+      { "name": "Insect", "from_wave": 3, "weight": 2 },
+      { "name": "SnakeHead", "from_wave": 2, "weight": 1 },
+      { "name": "Spore", "from_wave": 2, "weight": 2 },
+      { "name": "Trooper", "from_wave": 3, "weight": 2 }
+    ]
+  }
+}

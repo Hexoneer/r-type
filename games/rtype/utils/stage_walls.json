@@ -1,0 +1,20 @@
+{
+  "comment": "Maps read by utils/stage_walls.py --all. background: colors of a drawn background, not walls. clear: [x, y, w, h] areas never walls (obstacles shot down in the arcade game).",
+  "maps": {
+    "rtype-stage1": { "map": "assets/sprites/stages/rtype-stage1.png", "out": "scenes/walls/rtype-stage1.json",
+                      "background": [[65, 74, 82], [90, 98, 106]] },
+    "rtype-stage2": { "map": "assets/sprites/stages/rtype-stage2.png", "out": "scenes/walls/rtype-stage2.json",
+                      "background": [[41, 49, 41], [57, 65, 65], [74, 90, 90], [90, 106, 106]] },
+    "rtype-stage3": { "map": "assets/sprites/stages/rtype-stage3.png", "out": "scenes/walls/rtype-stage3.json" },
+    "rtype-stage4": { "map": "assets/sprites/stages/rtype-stage4.png", "out": "scenes/walls/rtype-stage4.json",
+                      "clear": [[424, 16, 68, 176], [2136, 16, 576, 206]] },
+    "rtype-stage5": { "map": "assets/sprites/stages/rtype-stage5.png", "out": "scenes/walls/rtype-stage5.json",
+                      "background": [[41, 0, 0], [57, 0, 0], [74, 0, 0], [90, 0, 0], [106, 0, 0], [123, 0, 0], [139, 0, 0],
+                                     [156, 0, 0], [172, 0, 0], [197, 0, 0]] },
+    "rtype-stage6": { "map": "assets/sprites/stages/rtype-stage6.png", "out": "scenes/walls/rtype-stage6.json",
+                      "background": [[16, 16, 16], [49, 49, 32], [57, 57, 49], [65, 74, 49], [0, 16, 16], [16, 41, 32]] },
+    "rtype-stage7": { "map": "assets/sprites/stages/rtype-stage7.png", "out": "scenes/walls/rtype-stage7.json",
+                      "background": [[16, 32, 16], [57, 65, 57], [90, 106, 90]] },
+    "rtype-stage8": { "map": "assets/sprites/stages/rtype-stage8.png", "out": "scenes/walls/rtype-stage8.json" }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "rooms",
+  "back": "back",
+  "widgets": [
+    { "type": "title", "text": "SELECT ROOM", "y": 34, "size": 72 },
+    { "type": "panel", "x": 170, "y": 130, "w": 940, "h": 450 },
+    { "type": "label", "text": "ROOM", "x": 280, "y": 152, "size": 20, "color": "hint" },
+    { "type": "label", "text": "LEVEL", "x": 430, "y": 152, "size": 20, "color": "hint" },
+    { "type": "label", "text": "RULES", "x": 580, "y": 152, "size": 20, "color": "hint" },
+    { "type": "label", "text": "PLAYERS", "x": 710, "y": 152, "size": 20, "color": "hint" },
+    { "type": "label", "text": "STATUS", "x": 950, "y": 152, "size": 20, "color": "hint" },
+    { "type": "rect", "x": 190, "y": 182, "w": 900, "h": 2, "color": "divider" },
+    { "type": "list", "id": "rooms", "x": 280, "y": 205, "row_spacing": 48, "visible_rows": 7, "size": 26,
+      "bar": { "x": 182, "w": 916 }, "scroll_mark_x": 1075,
+      "columns": [
+        { "x": 280 },
+        { "x": 430 },
+        { "x": 580 },
+        { "x": 710, "icons": { "sheet": "r-typesheet42", "x": 66, "y": 0, "w": 33, "h": 17, "row_step": 17, "slots": 4,
+                               "spacing": 56, "scale": 1.5 } },
+        { "x": 950 }
+      ] },
+    { "type": "label", "id": "status", "x": 640, "y": 605, "size": 18, "align": "center", "color": "status", "blink": true },
+    { "type": "label", "text": "UP/DOWN  MOVE      ENTER  SELECT      ESC  BACK", "x": 640, "y": 665, "size": 18,
+      "align": "center", "color": "dim" }
+  ]
+}

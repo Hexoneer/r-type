@@ -1,0 +1,111 @@
+# Build and tests of R-Type on Linux and Windows, and of the engine alone.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A new push on the same branch cancels the run still going
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Sources downloaded by CPM, kept between runs by actions/cache
+  CPM_SOURCE_CACHE: ${{ github.workspace }}/.cpm-cache
+  # The CI installs the packages itself, and does not build the documentation
+  CMAKE_FLAGS: -DRTYPE_INSTALL_SYSTEM_DEPS=OFF -DRTYPE_BUILD_DOCS=OFF
+
+jobs:
+  linux:
+    name: Linux (GCC)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build python3-dev xvfb \
+            libgl1-mesa-dev libx11-dev libxrandr-dev libxi-dev \
+            libxcursor-dev libxinerama-dev libasound2-dev
+
+      - uses: actions/cache@v4
+        with:
+          path: .cpm-cache
+          key: cpm-linux-${{ hashFiles('cmake/*.cmake', 'engine/cmake/*.cmake') }}
+          restore-keys: cpm-linux-
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release $CMAKE_FLAGS
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      # Virtual screen: the window test runs instead of being skipped
+      - name: Tests
+        run: xvfb-run -a ctest --test-dir build --output-on-failure
+
+  windows:
+    name: Windows (MSVC)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      # Interpreter and Development.Embed (Python.h, python3xx.lib) for pybind11
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/cache@v4
+        with:
+          path: .cpm-cache
+          key: cpm-windows-${{ hashFiles('cmake/*.cmake', 'engine/cmake/*.cmake') }}
+          restore-keys: cpm-windows-
+
+      - name: Configure
+        shell: bash
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 $CMAKE_FLAGS
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      # shared_network.dll is built at the root of the repository, the tests are in build/tests
+      - name: Tests
+        shell: bash
+        run: |
+          export PATH="$GITHUB_WORKSPACE:$PATH"
+          ctest --test-dir build -C Release --output-on-failure
+
+  engine:
+    name: Engine alone (Linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build python3-dev xvfb \
+            libgl1-mesa-dev libx11-dev libxrandr-dev libxi-dev \
+            libxcursor-dev libxinerama-dev libasound2-dev
+
+      - uses: actions/cache@v4
+        with:
+          path: .cpm-cache
+          key: cpm-engine-${{ hashFiles('engine/cmake/*.cmake') }}
+          restore-keys: cpm-engine-
+
+      # The engine does not know R-Type: it must build without the game
+      - name: Configure
+        run: cmake -S engine -B build-engine -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build-engine --parallel
+
+      - name: Tests
+        run: xvfb-run -a ctest --test-dir build-engine --output-on-failure

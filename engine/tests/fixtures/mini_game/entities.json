@@ -1,0 +1,51 @@
+{
+  "layers": [
+    "a",
+    "b"
+  ],
+  "collisions": [
+    [
+      "a",
+      "b"
+    ]
+  ],
+  "entities": [
+    {
+      "name": "Counter",
+      "components": {
+        "Counter": {}
+      }
+    },
+    {
+      "name": "BoxA",
+      "components": {
+        "Transform2D": {
+          "x": 0,
+          "y": 0
+        },
+        "Rigidbody2D": {
+          "w": 10,
+          "h": 10,
+          "layer": "a"
+        },
+        "Marker": {},
+        "Hit": {}
+      }
+    },
+    {
+      "name": "BoxB",
+      "components": {
+        "Transform2D": {
+          "x": 5,
+          "y": 5
+        },
+        "Rigidbody2D": {
+          "w": 10,
+          "h": 10,
+          "layer": "b"
+        },
+        "Hit": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,631 @@
+{
+  "layers": ["player", "missile", "monster", "enemy_missile", "decor", "force", "bonus"],
+  "collisions": [["missile", "monster"], ["player", "monster"], ["player", "enemy_missile"],
+                 ["force", "monster"], ["force", "enemy_missile"], ["player", "bonus"]],
+  "entities": [
+    {
+      "name": "Player",
+      "components": {
+        "Rigidbody2D": { "w": 64, "h": 24, "layer": "player" },
+        "Velocity": { "speed": 600 },
+        "Life": { "hp": 3 }
+      },
+      "sprite": { "sheet": "r-typesheet42", "x": 66, "y": 0, "w": 33, "h": 17, "row_step": 17, "rows": 5, "ship": true, "explosion": "big" }
+    },
+    {
+      "name": "Missile",
+      "components": {
+        "Rigidbody2D": { "w": 32, "h": 28, "layer": "missile" },
+        "Velocity": { "speed": 1200 }
+      },
+      "sprite": { "sheet": "r-typesheet1", "x": 232, "y": 102, "w": 16, "h": 14, "explosion": "none", "fire_sound": "shoot" }
+    },
+    {
+      "name": "TrashMob",
+      "components": {
+        "Rigidbody2D": { "w": 42, "h": 48, "layer": "monster" },
+        "Velocity": { "speed": 200 },
+        "Life": { "hp": 1 },
+        "Gun": { "cooldown": 1.0, "min": 1.5, "max": 3.0 },
+        "Reward": { "points": 100 }
+      },
+      "sprite": { "sheet": "r-typesheet5", "x": 276, "y": 6, "w": 21, "h": 24, "step": 33, "frames": 8, "frame_time": 0.08 }
+    },
+    {
+      "name": "Swooper",
+      "components": {
+        "Rigidbody2D": { "w": 66, "h": 50, "layer": "monster" },
+        "Velocity": { "speed": 180 },
+        "Life": { "hp": 1 },
+        "Reward": { "points": 150 }
+      },
+      "sprite": { "sheet": "r-typesheet8", "x": 0, "y": 6, "w": 33, "h": 25, "frames": 8, "frame_time": 0.08 },
+      "ai": { "move": "wave", "amplitude": 90, "speed": 3.0 }
+    },
+    {
+      "name": "Rusher",
+      "components": {
+        "Rigidbody2D": { "w": 66, "h": 48, "layer": "monster" },
+        "Velocity": { "speed": 380 },
+        "Life": { "hp": 1 },
+        "Reward": { "points": 200 }
+      },
+      "sprite": { "sheet": "r-typesheet23", "x": 0, "y": 5, "w": 33, "h": 24, "frames": 8, "frame_time": 0.06 },
+      "ai": { "move": "chase", "speed": 160 }
+    },
+    {
+      "name": "Tank",
+      "components": {
+        "Rigidbody2D": { "w": 130, "h": 100, "layer": "monster" },
+        "Velocity": { "speed": 110 },
+        "Life": { "hp": 5 },
+        "Gun": { "cooldown": 1.0, "min": 0.8, "max": 1.6 },
+        "Reward": { "points": 500 }
+      },
+      "sprite": { "sheet": "r-typesheet26", "x": 262, "y": 0, "w": 65, "h": 50, "frames": 2, "frame_time": 0.15, "explosion": "big" },
+      "ai": { "shot": { "pattern": "spread", "count": 3, "angle": 30 } },
+      "drop": 1.0
+    },
+    {
+      "name": "EnemyMissile",
+      "components": {
+        "Rigidbody2D": { "w": 16, "h": 12, "layer": "enemy_missile" },
+        "Velocity": { "speed": 500 }
+      },
+      "sprite": { "sheet": "r-typesheet43", "x": 133, "y": 6, "w": 12, "h": 6, "explosion": "none" }
+    },
+    {
+      "name": "Stage1",
+      "components": {
+        "Rigidbody2D": { "w": 12672, "h": 720, "layer": "decor" }
+      },
+      "sprite": { "sheet": "rtype-stage1", "x": 0, "y": 0, "w": 4224, "h": 240, "scale": 3, "layer": 0, "explosion": "none" }
+    },
+    {
+      "name": "Stage2",
+      "components": {
+        "Rigidbody2D": { "w": 9216, "h": 720, "layer": "decor" }
+      },
+      "sprite": { "sheet": "rtype-stage2", "x": 0, "y": 0, "w": 3072, "h": 240, "scale": 3, "layer": 0, "explosion": "none" }
+    },
+    {
+      "name": "Stage3",
+      "components": {
+        "Rigidbody2D": { "w": 9216, "h": 720, "layer": "decor" }
+      },
+      "sprite": { "sheet": "rtype-stage3", "x": 0, "y": 0, "w": 3072, "h": 240, "scale": 3, "layer": 0, "explosion": "none" }
+    },
+    {
+      "name": "Stage4",
+      "components": {
+        "Rigidbody2D": { "w": 9216, "h": 720, "layer": "decor" }
+      },
+      "sprite": { "sheet": "rtype-stage4", "x": 0, "y": 0, "w": 3072, "h": 240, "scale": 3, "layer": 0, "explosion": "none" }
+    },
+    {
+      "name": "Stage5",
+      "components": {
+        "Rigidbody2D": { "w": 9216, "h": 720, "layer": "decor" }
+      },
+      "sprite": { "sheet": "rtype-stage5", "x": 0, "y": 0, "w": 3072, "h": 240, "scale": 3, "layer": 0, "explosion": "none" }
+    },
+    {
+      "name": "Stage6",
+      "components": {
+        "Rigidbody2D": { "w": 9216, "h": 720, "layer": "decor" }
+      },
+      "sprite": { "sheet": "rtype-stage6", "x": 0, "y": 0, "w": 3072, "h": 240, "scale": 3, "layer": 0, "explosion": "none" }
+    },
+    {
+      "name": "Stage7",
+      "components": {
+        "Rigidbody2D": { "w": 6912, "h": 720, "layer": "decor" }
+      },
+      "sprite": { "sheet": "rtype-stage7", "x": 0, "y": 0, "w": 2304, "h": 240, "scale": 3, "layer": 0, "explosion": "none" }
+    },
+    {
+      "name": "Stage8",
+      "components": {
+        "Rigidbody2D": { "w": 6030, "h": 720, "layer": "decor" }
+      },
+      "sprite": { "sheet": "rtype-stage8", "x": 0, "y": 0, "w": 2010, "h": 240, "scale": 3, "layer": 0, "explosion": "none" }
+    },
+    {
+      "name": "Crab",
+      "components": {
+        "Rigidbody2D": { "w": 62, "h": 52, "layer": "monster" },
+        "Velocity": { "speed": 170 },
+        "Life": { "hp": 2 },
+        "Reward": { "points": 150 }
+      },
+      "sprite": { "sheet": "r-typesheet19", "x": 1, "y": 1, "w": 31, "h": 26, "step": 33, "frames": 7, "frame_time": 0.1 },
+      "ai": { "move": "wave", "amplitude": 60, "speed": 2.0 }
+    },
+    {
+      "name": "Spinner",
+      "components": {
+        "Rigidbody2D": { "w": 62, "h": 58, "layer": "monster" },
+        "Velocity": { "speed": 220 },
+        "Life": { "hp": 1 },
+        "Reward": { "points": 150 }
+      },
+      "sprite": { "sheet": "r-typesheet20", "x": 17, "y": 2, "w": 33, "h": 31, "frames": 3, "frame_time": 0.1 },
+      "ai": { "move": "chase", "speed": 120 }
+    },
+    {
+      "name": "Hopper",
+      "components": {
+        "Rigidbody2D": { "w": 64, "h": 56, "layer": "monster" },
+        "Velocity": { "speed": 320 },
+        "Life": { "hp": 1 },
+        "Reward": { "points": 200 }
+      },
+      "sprite": { "sheet": "r-typesheet22", "x": 0, "y": 2, "w": 33, "h": 30, "frames": 8, "frame_time": 0.08 },
+      "ai": { "move": "zigzag", "speed": 260 }
+    },
+    {
+      "name": "Darter",
+      "components": {
+        "Rigidbody2D": { "w": 64, "h": 42, "layer": "monster" },
+        "Velocity": { "speed": 260 },
+        "Life": { "hp": 1 },
+        "Reward": { "points": 100 }
+      },
+      "sprite": { "sheet": "r-typesheet27", "x": 0, "y": 3, "w": 34, "h": 23, "frames": 2, "frame_time": 0.15 },
+      "ai": { "move": "wave", "amplitude": 120, "speed": 4.0 }
+    },
+    {
+      "name": "Disc",
+      "components": {
+        "Rigidbody2D": { "w": 62, "h": 56, "layer": "monster" },
+        "Velocity": { "speed": 120 },
+        "Life": { "hp": 3 },
+        "Reward": { "points": 250 }
+      },
+      "sprite": { "sheet": "r-typesheet13", "x": 0, "y": 3, "w": 33, "h": 30, "frames": 8, "frame_time": 0.06 },
+      "ai": { "move": "dive", "stop_x": 950, "wait": 0.7, "speed": 700 }
+    },
+    {
+      "name": "Gunship",
+      "components": {
+        "Rigidbody2D": { "w": 96, "h": 96, "layer": "monster" },
+        "Velocity": { "speed": 100 },
+        "Life": { "hp": 6 },
+        "Gun": { "cooldown": 1.0, "min": 1.0, "max": 2.0 },
+        "Reward": { "points": 600 }
+      },
+      "sprite": { "sheet": "r-typesheet24", "x": 9, "y": 9, "w": 48, "h": 48, "step": 65, "frames": 5, "frame_time": 0.12, "explosion": "big" },
+      "ai": { "shot": { "pattern": "burst", "count": 3, "interval": 0.15 } }
+    },
+    {
+      "name": "Bug",
+      "components": {
+        "Rigidbody2D": { "w": 60, "h": 60, "layer": "monster" },
+        "Velocity": { "speed": 150 },
+        "Life": { "hp": 2 },
+        "Reward": { "points": 150 }
+      },
+      "sprite": { "sheet": "r-typesheet25", "x": 1, "y": 0, "w": 33, "h": 34, "frames": 4, "frame_time": 0.1 },
+      "ai": { "move": "chase", "speed": 80 }
+    },
+    {
+      "name": "Insect",
+      "components": {
+        "Rigidbody2D": { "w": 64, "h": 60, "layer": "monster" },
+        "Velocity": { "speed": 240 },
+        "Life": { "hp": 1 },
+        "Reward": { "points": 200 }
+      },
+      "sprite": { "sheet": "r-typesheet21", "x": 133, "y": 260, "w": 34, "h": 34, "frames": 9, "frame_time": 0.07 },
+      "ai": { "move": "chase", "speed": 220 }
+    },
+    {
+      "name": "Pod",
+      "components": {
+        "Rigidbody2D": { "w": 64, "h": 58, "layer": "monster" },
+        "Velocity": { "speed": 140 },
+        "Life": { "hp": 2 },
+        "Gun": { "cooldown": 2.0, "min": 2.0, "max": 4.0 },
+        "Reward": { "points": 250 }
+      },
+      "sprite": { "sheet": "r-typesheet31", "x": 34, "y": 1, "w": 34, "h": 31, "frames": 7, "frame_time": 0.1 },
+      "ai": { "move": "wave", "amplitude": 50, "speed": 1.5, "shot": { "pattern": "aimed", "speed": 420 } }
+    },
+    {
+      "name": "Walker",
+      "components": {
+        "Rigidbody2D": { "w": 66, "h": 52, "layer": "monster" },
+        "Velocity": { "speed": 130 },
+        "Life": { "hp": 3 },
+        "Gun": { "cooldown": 1.0, "min": 1.2, "max": 2.0 },
+        "Reward": { "points": 300 }
+      },
+      "sprite": { "sheet": "r-typesheet10", "x": 0, "y": 2, "w": 33, "h": 26, "step": 33, "frames": 12, "frame_time": 0.08 },
+      "ai": { "move": "ground", "side": "floor", "shot": { "pattern": "aimed", "speed": 420 } }
+    },
+    {
+      "name": "CeilingWalker",
+      "components": {
+        "Rigidbody2D": { "w": 66, "h": 52, "layer": "monster" },
+        "Velocity": { "speed": 130 },
+        "Life": { "hp": 3 },
+        "Gun": { "cooldown": 1.0, "min": 1.2, "max": 2.0 },
+        "Reward": { "points": 300 }
+      },
+      "sprite": { "sheet": "r-typesheet10", "x": 0, "y": 2, "w": 33, "h": 26, "step": 33, "frames": 12, "frame_time": 0.08, "flip_y": true },
+      "ai": { "move": "ground", "side": "ceiling", "shot": { "pattern": "aimed", "speed": 420 } }
+    },
+    {
+      "name": "SnakeHead",
+      "components": {
+        "Rigidbody2D": { "w": 51, "h": 30, "layer": "monster" },
+        "Velocity": { "speed": 170 },
+        "Life": { "hp": 3 },
+        "Gun": { "cooldown": 2.0, "min": 2.0, "max": 3.0 },
+        "Reward": { "points": 500 }
+      },
+      "sprite": { "sheet": "r-typesheet16", "x": 1, "y": 12, "w": 17, "h": 10, "scale": 3 },
+      "ai": { "move": "snake", "segment": "SnakeBody", "segments": 6, "gap": 0.1, "amplitude": 140, "speed": 2.2, "shot": { "pattern": "aimed" } }
+    },
+    {
+      "name": "SnakeBody",
+      "components": {
+        "Rigidbody2D": { "w": 34, "h": 20, "layer": "monster" },
+        "Velocity": { "speed": 170 },
+        "Life": { "hp": 1 },
+        "Reward": { "points": 50 }
+      },
+      "sprite": { "sheet": "r-typesheet16", "x": 1, "y": 12, "w": 17, "h": 10 },
+      "ai": { "move": "segment" }
+    },
+    {
+      "name": "Dobkeratops",
+      "boss": true,
+      "components": {
+        "Rigidbody2D": {
+          "w": 445, "h": 600, "layer": "monster",
+          "hitboxes": [
+            { "x": 0,   "y": 0,   "w": 350, "h": 200 },
+            { "x": 260, "y": 100, "w": 185, "h": 420 },
+            { "x": 160, "y": 480, "w": 285, "h": 120 }
+          ]
+        },
+        "Life": { "hp": 60 },
+        "Gun": { "cooldown": 0.6, "min": 0.4, "max": 1.0 },
+        "Reward": { "points": 5000 }
+      },
+      "sprite": { "sheet": "r-typesheet30", "x": 27, "y": 2, "w": 155, "h": 204, "step": 162, "frames": 3, "frame_time": 0.25, "scale": 3, "explosion": "big" },
+      "ai": { "phases": [
+          { "from": 100, "shot": { "pattern": "aimed" } },
+          { "from": 60, "shot": { "pattern": "spread", "count": 3, "angle": 30 }, "cooldown": [0.5, 0.9], "enter_shot": { "pattern": "ring", "count": 12 }, "invincible": 1.0 },
+          { "from": 30, "shot": { "pattern": "spread", "count": 5, "angle": 60 }, "cooldown": [0.4, 0.7], "amplitude": 80, "speed": 1.2, "minion_every": 3.0, "enter_shot": { "pattern": "ring", "count": 16 }, "invincible": 1.0 }
+      ] }
+    },
+    {
+      "name": "Gomander",
+      "boss": true,
+      "components": {
+        "Rigidbody2D": { "w": 600, "h": 330, "layer": "monster" },
+        "Life": { "hp": 70 },
+        "Gun": { "cooldown": 0.8, "min": 0.5, "max": 1.2 },
+        "Reward": { "points": 6000 }
+      },
+      "sprite": { "sheet": "r-typesheet32", "x": 2, "y": 2, "w": 256, "h": 140, "step": 260, "frames": 2, "frame_time": 0.4, "scale": 2.5, "explosion": "big" },
+      "ai": { "phases": [
+          { "from": 100, "shot": { "pattern": "burst", "count": 3, "interval": 0.15 } },
+          { "from": 50, "shot": { "pattern": "ring", "count": 10 }, "cooldown": [0.9, 1.3], "amplitude": 100, "enter_shot": { "pattern": "ring", "count": 14 }, "invincible": 1.0 },
+          { "from": 25, "shot": { "pattern": "burst", "count": 5, "interval": 0.1 }, "dash": { "every": 6.0, "distance": 350, "speed": 800 }, "invincible": 1.0 }
+      ] }
+    },
+    {
+      "name": "Warship",
+      "boss": true,
+      "components": {
+        "Rigidbody2D": { "w": 500, "h": 400, "layer": "monster" },
+        "Life": { "hp": 80 },
+        "Gun": { "cooldown": 0.5, "min": 0.3, "max": 0.8 },
+        "Reward": { "points": 7000 }
+      },
+      "sprite": { "sheet": "r-typesheet38", "x": 2, "y": 2, "w": 176, "h": 144, "frames": 1, "frame_time": 0.1, "scale": 3, "explosion": "big" },
+      "ai": { "phases": [
+          { "from": 100, "shot": { "pattern": "spread", "count": 3, "angle": 40, "aim": false } },
+          { "from": 60, "shot": { "pattern": "burst", "count": 3, "interval": 0.12 }, "enter_shot": { "pattern": "ring", "count": 12 }, "invincible": 1.0 },
+          { "from": 30, "shot": { "pattern": "ring", "count": 12 }, "cooldown": [0.8, 1.1], "dash": { "every": 5.0, "distance": 450, "speed": 900 }, "invincible": 1.0 }
+      ] }
+    },
+    {
+      "name": "Core",
+      "boss": true,
+      "components": {
+        "Rigidbody2D": { "w": 240, "h": 240, "layer": "monster" },
+        "Life": { "hp": 90 },
+        "Gun": { "cooldown": 0.4, "min": 0.3, "max": 0.7 },
+        "Reward": { "points": 8000 }
+      },
+      "sprite": { "sheet": "r-typesheet39", "x": 34, "y": 2, "w": 64, "h": 64, "frames": 1, "frame_time": 0.1, "scale": 4, "explosion": "big" },
+      "ai": { "phases": [
+          { "from": 100, "shot": { "pattern": "ring", "count": 8 }, "cooldown": [1.0, 1.4] },
+          { "from": 60, "shot": { "pattern": "ring", "count": 12 }, "amplitude": 120, "speed": 1.0, "enter_shot": { "pattern": "ring", "count": 16 }, "invincible": 1.0 },
+          { "from": 30, "shot": { "pattern": "spread", "count": 7, "angle": 90 }, "cooldown": [0.4, 0.6], "enter_shot": { "pattern": "ring", "count": 20 }, "invincible": 1.0 }
+      ] }
+    },
+    {
+      "name": "Bloom",
+      "boss": true,
+      "components": {
+        "Rigidbody2D": { "w": 250, "h": 240, "layer": "monster" },
+        "Life": { "hp": 100 },
+        "Gun": { "cooldown": 0.5, "min": 0.4, "max": 0.9 },
+        "Reward": { "points": 9000 }
+      },
+      "sprite": { "sheet": "r-typesheet17", "x": 196, "y": 1, "w": 66, "h": 64, "frames": 2, "frame_time": 0.3, "scale": 4, "explosion": "big" },
+      "ai": { "phases": [
+          { "from": 100, "shot": { "pattern": "aimed" } },
+          { "from": 65, "shot": { "pattern": "spread", "count": 5, "angle": 50 }, "enter_shot": { "pattern": "ring", "count": 12 }, "invincible": 1.0 },
+          { "from": 35, "shot": { "pattern": "burst", "count": 4, "interval": 0.12 }, "minions": "Insect", "minion_every": 3.0, "enter_shot": { "pattern": "ring", "count": 16 }, "invincible": 1.0 }
+      ] }
+    },
+    {
+      "name": "Fortress",
+      "boss": true,
+      "components": {
+        "Rigidbody2D": { "w": 240, "h": 240, "layer": "monster" },
+        "Life": { "hp": 110 },
+        "Gun": { "cooldown": 0.35, "min": 0.25, "max": 0.6 },
+        "Reward": { "points": 10000 }
+      },
+      "sprite": { "sheet": "r-typesheet24", "x": 9, "y": 9, "w": 48, "h": 48, "step": 65, "frames": 5, "frame_time": 0.15, "scale": 5, "explosion": "big" },
+      "ai": { "phases": [
+          { "from": 100, "shot": { "pattern": "burst", "count": 3, "interval": 0.15 } },
+          { "from": 60, "shot": { "pattern": "spread", "count": 5, "angle": 70 }, "dash": { "every": 6.0, "distance": 300, "speed": 800 }, "invincible": 1.0 },
+          { "from": 30, "shot": { "pattern": "ring", "count": 16 }, "cooldown": [0.7, 1.0], "enter_shot": { "pattern": "ring", "count": 24 }, "invincible": 1.0 }
+      ] }
+    },
+    {
+      "name": "Crusher",
+      "boss": true,
+      "components": {
+        "Rigidbody2D": { "w": 320, "h": 240, "layer": "monster" },
+        "Life": { "hp": 120 },
+        "Gun": { "cooldown": 0.4, "min": 0.3, "max": 0.7 },
+        "Reward": { "points": 11000 }
+      },
+      "sprite": { "sheet": "r-typesheet26", "x": 262, "y": 0, "w": 65, "h": 50, "frames": 2, "frame_time": 0.15, "scale": 5, "explosion": "big" },
+      "ai": { "phases": [
+          { "from": 100, "shot": { "pattern": "spread", "count": 3, "angle": 30 } },
+          { "from": 60, "shot": { "pattern": "aimed" }, "dash": { "every": 4.0, "distance": 500, "speed": 1000 }, "invincible": 1.0 },
+          { "from": 30, "shot": { "pattern": "burst", "count": 5, "interval": 0.1 }, "dash": { "every": 3.0, "distance": 500, "speed": 1100 }, "enter_shot": { "pattern": "ring", "count": 16 }, "invincible": 1.0 }
+      ] }
+    },
+    {
+      "name": "Dragon",
+      "boss": true,
+      "components": {
+        "Rigidbody2D": { "w": 190, "h": 230, "layer": "monster" },
+        "Life": { "hp": 150 },
+        "Gun": { "cooldown": 0.3, "min": 0.2, "max": 0.5 },
+        "Reward": { "points": 15000 }
+      },
+      "sprite": { "sheet": "r-typesheet41", "x": 253, "y": 1, "w": 67, "h": 80, "frames": 3, "frame_time": 0.3, "scale": 3, "explosion": "big" },
+      "ai": { "phases": [
+          { "from": 100, "shot": { "pattern": "burst", "count": 3, "interval": 0.15 } },
+          { "from": 70, "shot": { "pattern": "spread", "count": 5, "angle": 60 }, "enter_shot": { "pattern": "ring", "count": 12 }, "invincible": 1.0 },
+          { "from": 40, "shot": { "pattern": "ring", "count": 14 }, "amplitude": 150, "speed": 1.4, "enter_shot": { "pattern": "ring", "count": 18 }, "invincible": 1.0 },
+          { "from": 15, "shot": { "pattern": "spread", "count": 9, "angle": 120 }, "cooldown": [0.3, 0.5], "dash": { "every": 4.0, "distance": 400, "speed": 1000 }, "enter_shot": { "pattern": "ring", "count": 24 }, "invincible": 1.5 }
+      ] }
+    },
+    {
+      "name": "ReflectUp",
+      "components": {
+        "Rigidbody2D": { "w": 32, "h": 36, "layer": "missile" },
+        "Velocity": { "speed": 900 }
+      },
+      "sprite": { "sheet": "r-typesheet2", "x": 208, "y": 183, "w": 16, "h": 18, "explosion": "none" },
+      "shot": { "dy": -1.0, "bounce": "ReflectDown" }
+    },
+    {
+      "name": "ReflectDown",
+      "components": {
+        "Rigidbody2D": { "w": 32, "h": 36, "layer": "missile" },
+        "Velocity": { "speed": 900 }
+      },
+      "sprite": { "sheet": "r-typesheet2", "x": 242, "y": 183, "w": 16, "h": 18, "explosion": "none" },
+      "shot": { "dy": 1.0, "bounce": "ReflectUp" }
+    },
+    {
+      "name": "Helix",
+      "components": {
+        "Rigidbody2D": { "w": 96, "h": 48, "layer": "missile" },
+        "Velocity": { "speed": 1000 }
+      },
+      "sprite": { "sheet": "r-typesheet2", "x": 37, "y": 470, "w": 64, "h": 32, "step": 66, "frames": 3, "frame_time": 0.06,
+                  "scale": 1.5, "explosion": "none", "fire_sound": "shoot" },
+      "shot": { "pierce": true }
+    },
+    {
+      "name": "Force",
+      "components": {
+        "Rigidbody2D": { "w": 40, "h": 32, "layer": "force" }
+      },
+      "sprite": { "sheet": "r-typesheet2", "x": 159, "y": 35, "w": 20, "h": 16, "step": 24, "frames": 6, "frame_time": 0.08,
+                  "explosion": "small" }
+    },
+    {
+      "name": "Bit",
+      "components": {
+        "Rigidbody2D": { "w": 24, "h": 48, "layer": "force" }
+      },
+      "sprite": { "sheet": "r-typesheet12", "x": 1, "y": 2, "w": 16, "h": 32, "step": 17.2, "frames": 6, "frame_time": 0.08,
+                  "scale": 1.5, "explosion": "small" }
+    },
+    {
+      "name": "BlueCrystal",
+      "components": {
+        "Rigidbody2D": { "w": 32, "h": 28, "layer": "bonus" },
+        "Velocity": { "speed": 90 }
+      },
+      "sprite": { "sheet": "r-typesheet2", "x": 157, "y": 316, "w": 16, "h": 14, "step": 18, "frames": 6, "frame_time": 0.08,
+                  "explosion": "none" },
+      "bonus": { "laser": "reflect" }
+    },
+    {
+      "name": "RedCrystal",
+      "components": {
+        "Rigidbody2D": { "w": 32, "h": 28, "layer": "bonus" },
+        "Velocity": { "speed": 90 }
+      },
+      "sprite": { "sheet": "r-typesheet3", "x": 1, "y": 2, "w": 16, "h": 14, "step": 17, "frames": 12, "frame_time": 0.08,
+                  "explosion": "none" },
+      "bonus": { "laser": "helix" }
+    },
+    {
+      "name": "BitItem",
+      "components": {
+        "Rigidbody2D": { "w": 24, "h": 48, "layer": "bonus" },
+        "Velocity": { "speed": 90 }
+      },
+      "sprite": { "sheet": "r-typesheet12", "x": 1, "y": 2, "w": 16, "h": 32, "step": 17.2, "frames": 6, "frame_time": 0.12,
+                  "scale": 1.5, "explosion": "none" },
+      "bonus": { "bit": 1 }
+    },
+    {
+      "name": "SpeedItem",
+      "components": {
+        "Rigidbody2D": { "w": 32, "h": 28, "layer": "bonus" },
+        "Velocity": { "speed": 90 }
+      },
+      "sprite": { "sheet": "r-typesheet30a", "x": 1, "y": 3, "w": 32, "h": 28, "step": 34, "frames": 3, "frame_time": 0.1,
+                  "scale": 1, "explosion": "none" },
+      "bonus": { "speed": 1 }
+    },
+    {
+      "name": "Strider",
+      "components": {
+        "Rigidbody2D": { "w": 64, "h": 64, "layer": "monster" },
+        "Velocity": { "speed": 120 },
+        "Life": { "hp": 3 },
+        "Gun": { "cooldown": 1.0, "min": 1.4, "max": 2.2 },
+        "Reward": { "points": 300 }
+      },
+      "sprite": { "sheet": "r-typesheet7", "x": 1, "y": 1, "w": 32, "h": 32, "step": 33.2, "frames": 3, "frame_time": 0.12 },
+      "ai": { "move": "ground", "side": "floor", "shot": { "pattern": "aimed", "speed": 400 } }
+    },
+    {
+      "name": "Turret",
+      "components": {
+        "Rigidbody2D": { "w": 64, "h": 62, "layer": "monster" },
+        "Velocity": { "speed": 90 },
+        "Life": { "hp": 4 },
+        "Gun": { "cooldown": 1.0, "min": 1.0, "max": 1.8 },
+        "Reward": { "points": 350 }
+      },
+      "sprite": { "sheet": "r-typesheet11", "x": 1, "y": 1, "w": 32, "h": 31, "step": 33.2, "frames": 6, "frame_time": 0.2 },
+      "ai": { "move": "ground", "side": "floor", "shot": { "pattern": "burst", "count": 2, "interval": 0.2 } }
+    },
+    {
+      "name": "Mech",
+      "components": {
+        "Rigidbody2D": { "w": 92, "h": 94, "layer": "monster" },
+        "Velocity": { "speed": 100 },
+        "Life": { "hp": 6 },
+        "Gun": { "cooldown": 1.0, "min": 1.2, "max": 2.0 },
+        "Reward": { "points": 600 }
+      },
+      "sprite": { "sheet": "r-typesheet14", "x": 251, "y": 2, "w": 46, "h": 47, "step": 49.7, "frames": 4, "frame_time": 0.15,
+                  "explosion": "big" },
+      "ai": { "move": "ground", "side": "floor", "shot": { "pattern": "spread", "count": 3, "angle": 30 } }
+    },
+    {
+      "name": "Spore",
+      "components": {
+        "Rigidbody2D": { "w": 64, "h": 58, "layer": "monster" },
+        "Velocity": { "speed": 80 },
+        "Life": { "hp": 3 },
+        "Gun": { "cooldown": 1.0, "min": 2.0, "max": 3.0 },
+        "Reward": { "points": 250 }
+      },
+      "sprite": { "sheet": "r-typesheet18", "x": 1, "y": 2, "w": 32, "h": 29, "step": 33, "frames": 4, "frame_time": 0.15 },
+      "ai": { "move": "wave", "amplitude": 40, "speed": 1.5, "shot": { "pattern": "ring", "count": 6 } }
+    },
+    {
+      "name": "Leaper",
+      "components": {
+        "Rigidbody2D": { "w": 52, "h": 54, "layer": "monster" },
+        "Velocity": { "speed": 150 },
+        "Life": { "hp": 2 },
+        "Reward": { "points": 200 }
+      },
+      "sprite": { "sheet": "r-typesheet29", "x": 3, "y": 102, "w": 26, "h": 27, "step": 33, "frames": 2, "frame_time": 0.2 },
+      "ai": { "move": "chase", "speed": 140 }
+    },
+    {
+      "name": "Trooper",
+      "components": {
+        "Rigidbody2D": { "w": 94, "h": 86, "layer": "monster" },
+        "Velocity": { "speed": 130 },
+        "Life": { "hp": 3 },
+        "Gun": { "cooldown": 1.0, "min": 1.5, "max": 2.5 },
+        "Reward": { "points": 400 }
+      },
+      "sprite": { "sheet": "r-typesheet9", "x": 2, "y": 14, "w": 47, "h": 43 },
+      "ai": { "move": "wave", "amplitude": 50, "speed": 2.0, "shot": { "pattern": "aimed" } }
+    },
+    {
+      "name": "Dome",
+      "boss": true,
+      "components": {
+        "Rigidbody2D": { "w": 192, "h": 177, "layer": "monster" },
+        "Life": { "hp": 70 },
+        "Gun": { "cooldown": 0.6, "min": 0.4, "max": 0.9 },
+        "Reward": { "points": 6000 }
+      },
+      "sprite": { "sheet": "r-typesheet40", "x": 1, "y": 1, "w": 64, "h": 59, "step": 66, "frames": 8, "frame_time": 0.15, "scale": 3,
+                  "explosion": "big" },
+      "ai": { "phases": [
+          { "from": 100, "shot": { "pattern": "burst", "count": 3, "interval": 0.15 } },
+          { "from": 60, "shot": { "pattern": "spread", "count": 5, "angle": 60 }, "amplitude": 140, "speed": 1.2,
+            "enter_shot": { "pattern": "ring", "count": 12 }, "invincible": 1.0 },
+          { "from": 30, "shot": { "pattern": "ring", "count": 14 }, "cooldown": [0.7, 1.0],
+            "dash": { "every": 5.0, "distance": 400, "speed": 900 }, "enter_shot": { "pattern": "ring", "count": 18 }, "invincible": 1.0 }
+      ] }
+    },
+    {
+      "name": "Wreck",
+      "boss": true,
+      "components": {
+        "Rigidbody2D": { "w": 320, "h": 120, "layer": "monster" },
+        "Life": { "hp": 60 },
+        "Gun": { "cooldown": 0.5, "min": 0.4, "max": 0.8 },
+        "Reward": { "points": 5500 }
+      },
+      "sprite": { "sheet": "r-typesheet28", "x": 1, "y": 1, "w": 128, "h": 48, "scale": 2.5, "explosion": "big" },
+      "ai": { "phases": [
+          { "from": 100, "shot": { "pattern": "spread", "count": 3, "angle": 30, "aim": false } },
+          { "from": 50, "shot": { "pattern": "burst", "count": 4, "interval": 0.12 }, "amplitude": 150, "speed": 1.0,
+            "enter_shot": { "pattern": "ring", "count": 10 }, "invincible": 1.0 },
+          { "from": 20, "shot": { "pattern": "ring", "count": 16 }, "cooldown": [0.6, 0.9],
+            "dash": { "every": 4.0, "distance": 500, "speed": 1000 }, "invincible": 1.0 }
+      ] }
+    },
+    {
+      "name": "Battleship",
+      "boss": true,
+      "components": {
+        "Rigidbody2D": { "w": 592, "h": 176, "layer": "monster", "hitboxes": [
+            { "x": 0, "y": 40, "w": 150, "h": 128 }, { "x": 148, "y": 15, "w": 74, "h": 120 },
+            { "x": 222, "y": 75, "w": 148, "h": 95 }, { "x": 370, "y": 45, "w": 222, "h": 120 } ] },
+        "Life": { "hp": 100 },
+        "Gun": { "cooldown": 0.4, "min": 0.3, "max": 0.6 },
+        "Reward": { "points": 9000 }
+      },
+      "sprite": { "sheet": "r-typesheet37", "x": 1, "y": 1, "w": 592, "h": 176, "scale": 1, "explosion": "big" },
+      "ai": { "phases": [
+          { "from": 100, "shot": { "pattern": "spread", "count": 5, "angle": 50 } },
+          { "from": 60, "shot": { "pattern": "burst", "count": 5, "interval": 0.1 }, "amplitude": 120, "speed": 0.8,
+            "enter_shot": { "pattern": "ring", "count": 16 }, "invincible": 1.5 },
+          { "from": 30, "shot": { "pattern": "ring", "count": 18 }, "cooldown": [0.5, 0.8], "minion_every": 3.0,
+            "enter_shot": { "pattern": "ring", "count": 24 }, "invincible": 1.5 }
+      ] }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "name": "level8",
+  "title": "LEVEL 8",
+  "systems": ["Interpolation", "NameTag", "ShipTilt"],
+  "stage": { "entity": "Stage8", "speed": 90, "walls": "scenes/walls/rtype-stage8.json", "scale": 3 },
+  "boss": { "entity": "Dragon", "x": 823.5, "y": 257, "amplitude": 0, "minions": "Spinner", "minion_every": 2.5 },
+  "music": "Level 3",
+  "boss_music": "Final Boss",
+  "scripts": {
+    "logic": ["stage_system", "boss_system", "cheats", "enemy_shoot_system", "game_state", "life_system", "missile_system",
+              "mob_system", "player_system", "shoot_system", "bonus_system", "wave_system", "rules_system"],
+    "physics": ["hit_system"]
+  },
+  "waves": {
+    "pause": 1.5,
+    "first_count": 9,
+    "count_step": 4,
+    "max_count": 32,
+    "first_interval": 0.6,
+    "interval_step": 0.1,
+    "min_interval": 0.18,
+    "monsters": [
+      { "name": "Insect", "from_wave": 1, "weight": 4 },
+      { "name": "Spinner", "from_wave": 1, "weight": 3 },
+      { "name": "Pod", "from_wave": 1, "weight": 3 },
+      { "name": "Hopper", "from_wave": 2, "weight": 3 },
+      { "name": "Gunship", "from_wave": 2, "weight": 2 },
+      { "name": "Tank", "from_wave": 3, "weight": 2 },
+      { "name": "Walker", "from_wave": 2, "weight": 1 },
+      { "name": "SnakeHead", "from_wave": 2, "weight": 1 },
+      { "name": "CeilingWalker", "from_wave": 3, "weight": 1 },
+      { "name": "Mech", "from_wave": 3, "weight": 1 },
+      { "name": "Trooper", "from_wave": 3, "weight": 2 },
+      { "name": "Turret", "from_wave": 2, "weight": 1 }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "components": {
+    "Counter": {
+      "n": 0
+    },
+    "Marker": {},
+    "Hit": {
+      "count": 0
+    }
+  },
+  "scripts": {
+    "dir": "scripts",
+    "systems": [
+      {
+        "module": "check",
+        "phase": "Logic"
+      },
+      {
+        "module": "check_physics",
+        "phase": "Physics"
+      }
+    ]
+  },
+  "entities": "entities.json",
+  "start": [
+    "Counter",
+    "BoxA",
+    "BoxB"
+  ]
+}

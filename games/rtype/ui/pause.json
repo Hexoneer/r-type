@@ -1,0 +1,20 @@
+{
+  "name": "pause",
+  "back": "back",
+  "overlay": true,
+  "widgets": [
+    { "type": "panel", "x": 440, "y": 165, "w": 400, "h": 430 },
+    { "type": "title", "text": "PAUSED", "y": 190, "size": 64 },
+    { "type": "label", "id": "pause_room", "x": 640, "y": 263, "size": 20, "align": "center", "color": "hint" },
+    { "type": "button", "action": "resume", "text": "RESUME", "sound": "none", "x": 640, "y": 315, "size": 36, "align": "center",
+      "bar": { "x": 452, "w": 376 } },
+    { "type": "button", "action": "scoreboard", "text": "SCOREBOARD", "x": 640, "y": 380, "size": 36, "align": "center",
+      "bar": { "x": 452, "w": 376 } },
+    { "type": "button", "action": "options", "text": "OPTIONS", "x": 640, "y": 445, "size": 36, "align": "center",
+      "bar": { "x": 452, "w": 376 } },
+    { "type": "button", "action": "leave", "text": "LEAVE GAME", "x": 640, "y": 510, "size": 36, "align": "center",
+      "bar": { "x": 452, "w": 376 } },
+    { "type": "label", "text": "UP/DOWN  MOVE      ENTER  SELECT      ESC  RESUME", "x": 640, "y": 665, "size": 18, "align": "center",
+      "color": "dim" }
+  ]
+}

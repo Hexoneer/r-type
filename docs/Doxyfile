@@ -1,0 +1,65 @@
+# Doxygen configuration for the R-Type engine.
+#
+# Generate the HTML reference from the repository root:
+#
+#   doxygen docs/Doxyfile
+#
+# Output goes to docs/html/ (gitignored). Doxygen is not installed by
+# default: sudo apt install doxygen
+# Documentation rules: docs/conventions.md
+
+DOXYFILE_ENCODING      = UTF-8
+PROJECT_NAME           = "R-Type Engine"
+PROJECT_BRIEF          = "Documentation of the R-Type game engine (ECS, systems, modules)"
+PROJECT_NUMBER         = 0.1
+
+# --- Inputs ----------------------------------------------------------------
+# Paths are relative to the directory doxygen is run from (repository root).
+# Markdown files: README.md is the main page, the others become related pages.
+INPUT                  = engine games README.md docs/conventions.md docs/doxygen.md docs/bonus.md
+INPUT_ENCODING         = UTF-8
+RECURSIVE              = YES
+FILE_PATTERNS          = *.hpp *.cpp
+EXCLUDE_SYMLINKS       = YES
+# Entry points (main.cpp) are not API: nothing references them, and their
+# symbols only pollute the Sphinx warnings. Any main.cpp is excluded.
+EXCLUDE_PATTERNS       = */main.cpp
+
+# --- What gets documented --------------------------------------------------
+# Only entities with Doxygen comments appear; undocumented public members
+# produce a warning (see docs/conventions.md: "a feature is not complete
+# until it is documented").
+EXTRACT_ALL            = NO
+WARN_IF_UNDOCUMENTED   = YES
+WARN_NO_PARAMDOC       = YES
+WARN_AS_ERROR          = NO
+WARN_FORMAT            = "$file:$line: $text"
+JAVADOC_AUTOBRIEF      = NO
+STRIP_CODE_COMMENTS    = YES
+SORT_MEMBER_DOCS       = YES
+# One comment above "uint8_t r, g, b, a;" documents each of them
+DISTRIBUTE_GROUP_DOC   = YES
+
+# --- Output ----------------------------------------------------------------
+# Sphinx (docs/conf.py) is the front-end: it renders the site from the XML
+# generated here (see docs/doxygen.md). HTML generation stays ON as a
+# byproduct: doxygen 1.9.8 emits false undocumented-@param/@return warnings
+# when GENERATE_HTML is disabled, and the accurate warnings are our
+# documentation-completeness checker (docs/conventions.md, rule 3).
+OUTPUT_DIRECTORY       = docs
+HTML_OUTPUT            = html
+XML_OUTPUT             = xml
+GENERATE_HTML          = YES
+GENERATE_XML           = YES
+GENERATE_LATEX         = NO
+USE_MDFILE_AS_MAINPAGE = README.md
+
+# --- Diagrams (requires graphviz/dot) --------------------------------------
+# NO since 2026-10-30: rendering all ~230 graphs costs ~10 min per docs build and
+# nothing consumes them (the Sphinx site only reads the XML; see the note in
+# docs/doxygen.md). The architecture diagrams are hand-curated dot sources
+# rendered by sphinx.ext.graphviz directly in the site (docs/architecture.md).
+HAVE_DOT               = NO
+DOT_NUM_THREADS        = 0
+DOT_GRAPH_MAX_NODES    = 50
+UML_LOOK               = YES

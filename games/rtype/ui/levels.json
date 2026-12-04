@@ -1,0 +1,15 @@
+{
+  "name": "levels",
+  "back": "back",
+  "widgets": [
+    { "type": "title", "text": "SELECT LEVEL", "y": 34, "size": 72 },
+    { "type": "panel", "x": 290, "y": 130, "w": 700, "h": 450 },
+    { "type": "list", "id": "levels", "x": 640, "y": 165, "row_spacing": 36, "visible_rows": 8, "size": 26,
+      "bar": { "x": 302, "w": 676 }, "scroll_mark_x": 940, "columns": [ { "x": 640, "align": "center" } ] },
+    { "type": "button", "action": "back", "text": "BACK", "sound": "none", "x": 640, "y": 495, "size": 26, "align": "center",
+      "bar": { "x": 302, "w": 676 } },
+    { "type": "label", "id": "status", "x": 640, "y": 605, "size": 18, "align": "center", "color": "status", "blink": true },
+    { "type": "label", "text": "UP/DOWN  MOVE      ENTER  SELECT      ESC  BACK", "x": 640, "y": 665, "size": 18,
+      "align": "center", "color": "dim" }
+  ]
+}

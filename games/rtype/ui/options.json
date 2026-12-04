@@ -1,0 +1,26 @@
+{
+  "name": "options",
+  "back": "back",
+  "widgets": [
+    { "type": "title", "text": "OPTIONS", "y": 34, "size": 72 },
+    { "type": "panel", "x": 290, "y": 125, "w": 700, "h": 500 },
+    { "type": "slider", "id": "music", "text": "MUSIC", "x": 400, "value_x": 660, "y": 150, "size": 26,
+      "min": 0, "max": 100, "step": 10, "suffix": "%", "bar": { "x": 302, "w": 676 } },
+    { "type": "slider", "id": "sound", "text": "SOUND EFFECTS", "x": 400, "value_x": 660, "y": 210, "size": 26,
+      "min": 0, "max": 100, "step": 10, "suffix": "%", "bar": { "x": 302, "w": 676 } },
+    { "type": "slider", "id": "voice", "text": "VOICE CHAT", "x": 400, "value_x": 660, "y": 270, "size": 26,
+      "min": 0, "max": 100, "step": 10, "suffix": "%", "bar": { "x": 302, "w": 676 } },
+    { "type": "choice", "id": "display", "text": "DISPLAY", "x": 400, "value_x": 660, "y": 330, "size": 26,
+      "values": ["WINDOWED", "FULLSCREEN"], "bar": { "x": 302, "w": 676 } },
+    { "type": "choice", "id": "window_size", "text": "WINDOW SIZE", "x": 400, "value_x": 660, "y": 390, "size": 26,
+      "bar": { "x": 302, "w": 676 } },
+    { "type": "choice", "id": "colorblind", "text": "COLOR BLIND", "x": 400, "value_x": 660, "y": 450, "size": 26,
+      "values": ["OFF", "PROTANOPIA", "DEUTERANOPIA", "TRITANOPIA"], "bar": { "x": 302, "w": 676 } },
+    { "type": "button", "action": "controls", "text": "CONTROLS", "x": 640, "y": 510, "size": 26, "align": "center",
+      "bar": { "x": 302, "w": 676 } },
+    { "type": "button", "action": "back", "text": "BACK", "sound": "none", "x": 640, "y": 570, "size": 26, "align": "center",
+      "bar": { "x": 302, "w": 676 } },
+    { "type": "label", "text": "UP/DOWN  MOVE      LEFT/RIGHT  CHANGE      ENTER  SELECT      ESC  BACK", "x": 640, "y": 665,
+      "size": 18, "align": "center", "color": "dim" }
+  ]
+}
